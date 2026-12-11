@@ -1,0 +1,47 @@
+# Mundo donde se juega
+world: world
+# 2, 3 o 5 (hasta 5 permitido)
+team-size: 2
+# En puntos de vida (2 HP = 1 corazon). 40 = dos filas
+max-health: 40
+# Tamano inicial del borde (lado). Debe ser mayor que 2 * spawn-min-radius
+border-size: 20000
+# Los jugadores aparecen en un anillo entre estos radios alrededor del spawn del mundo
+spawn-min-radius: 5000
+spawn-max-radius: 9000
+# Distancia minima entre jugadores al aparecer
+min-player-distance: 200
+friendly-fire: false
+# true = el equipo aparece junto; false = cada uno en un punto distinto
+spawn-together: false
+# Minimo de jugadores para poder hacer /start (pon 1 para probar tu solo)
+min-players: 2
+# PvP por dia (lo aplica /dia)
+pvp-by-day:
+  1: true
+  2: true
+  3: true
+  4: false
+  5: true
+# Velocidad (bloques/segundo) con la que se cierra el borde. Andar = 4.317, correr = 5.612
+border-speed: 4.317
+# Final: radio de teletransporte alrededor del Templo 5 (o del spawn si no esta registrado)
+final-teleport-radius: 2000
+# Tamano del borde (lado) al que se avisa del jefe y al que aparece
+final-warn-size: 500
+final-boss-size: 400
+# Segundos entre la muerte del jefe y la cuenta atras de 10 s del PvP
+final-pvp-delay-seconds: 60
+# Sin maza ni lanza (crafteo, loot, drops de mobs, herrero)
+ban-mace-spear: true
+# Nether cerrado: no se pueden crear ni usar portales
+block-nether: true
+# Escudos nerfeados: si bloquean un golpe, un % del dano se cuela y se desgastan mas
+shield:
+  enabled: true
+  leak-percent: 10
+  extra-durability: 6
+# Kit inicial. Formato MATERIAL:cantidad
+starter-kit:
+  - GOLDEN_APPLE:5
+  - BREAD:1

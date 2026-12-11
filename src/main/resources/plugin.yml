@@ -1,0 +1,49 @@
+name: UHCAlcantarillas
+version: ${version}
+main: dev.uhc.UHCPlugin
+api-version: '1.21'
+description: UHC por equipos con gemas, alcantarillas y mobs custom
+commands:
+  start:
+    description: Inicia la partida de UHC
+    usage: /start
+  uhcstop:
+    description: Termina y resetea la partida (el servidor queda listo para otra)
+    usage: /uhcstop
+    aliases: [uhcreset]
+  ajustes:
+    description: Abre el menú de ajustes
+    usage: /ajustes
+    aliases: [uhcsettings]
+  coords:
+    description: Envía tus coordenadas a tu equipo
+    usage: /coords
+  tc:
+    description: Chat de equipo
+    usage: /tc <mensaje>
+    aliases: [teamchat]
+  uhcgive:
+    description: Te da un item custom (para probar)
+    usage: /uhcgive <item> [cantidad]
+  dia:
+    description: Cambia el día de la partida
+    usage: /dia <1-5>
+  pvp:
+    description: Activa o desactiva el PvP a mano
+    usage: /pvp <on|off>
+  templo:
+    description: Registra las coordenadas de los templos
+    usage: /templo <set|remove|tp|list> [1-5] [x y z]
+  borde:
+    description: Cierra el borde calculando el tiempo a velocidad de andar
+    usage: /borde <tamaño|stop|info>
+  final:
+    description: Secuencia final de la partida
+    usage: /final <iniciar|jefe|cancelar|estado>
+permissions:
+  uhc.admin:
+    description: Gestionar la partida
+    default: op
+  uhc.bypass:
+    description: Quedar fuera de la partida (admins/espectadores)
+    default: false
