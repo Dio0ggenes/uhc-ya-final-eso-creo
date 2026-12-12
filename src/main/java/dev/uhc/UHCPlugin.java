@@ -47,7 +47,7 @@ public final class UHCPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(settingsGui, this);
 
         UhcCommand executor = new UhcCommand(this);
-        for (String name : new String[]{"start", "uhcstop", "ajustes", "coords", "tc", "dia", "pvp", "templo", "borde", "final", "uhcgive"}) {
+        for (String name : new String[]{"start", "uhcstop", "uhcrestart", "ajustes", "coords", "tc", "dia", "pvp", "templo", "borde", "final", "uhcgive"}) {
             PluginCommand pc = getCommand(name);
             if (pc != null) pc.setExecutor(executor);
         }

@@ -45,3 +45,6 @@ shield:
 starter-kit:
   - GOLDEN_APPLE:5
   - BREAD:1
+
+items:
+  heal: 4.0   # vida que curan los items custom (4 = 2 corazones)

@@ -39,6 +39,8 @@ public class GameManager {
     private final Map<UUID, String> names = new HashMap<>();
     /** Jugadores que tienen cosas de la partida aplicadas y necesitan reset (aunque esten offline). */
     private final Set<UUID> dirty = new HashSet<>();
+    /** Jugadores desconectados durante un /uhcrestart: se les vacia el inventario al conectar. */
+    private final Set<UUID> wipeOnJoin = new HashSet<>();
     private final Map<UUID, Location> deathLocations = new HashMap<>();
     private final Map<UUID, Location> pendingSpawns = new HashMap<>();
 
@@ -91,6 +93,7 @@ public class GameManager {
         }
 
         state = State.STARTING;
+        setNaturalRegen(false);
         clearGameData();
         buildTeams(players, s.teamSize);
         for (Player p : players) {
@@ -308,10 +311,53 @@ public class GameManager {
             if (dirty.remove(p.getUniqueId())) resetPlayer(p, true);
         }
         if (world != null) world.getWorldBorder().reset();
+        setNaturalRegen(true);
         state = State.LOBBY;
         clearGameData();
         saveState();
         Bukkit.broadcast(UHCPlugin.msg("Partida reseteada. El servidor está listo para otra.", NamedTextColor.GREEN));
+    }
+
+    /** Reinicio completo para pruebas: como /uhcstop, pero ademas vacia inventario, cofre de ender y XP de los participantes. */
+    public void restart(CommandSender sender) {
+        startSeq++;
+        plugin.getFinalManager().reset();
+        plugin.getDays().reset();
+        World world = Bukkit.getWorld(plugin.getSettings().worldName);
+        Set<UUID> participants = new HashSet<>(dirty);
+        participants.addAll(teamOf.keySet());
+        for (UUID id : participants) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                resetPlayer(p, true);
+                wipePlayer(p);
+            } else {
+                wipeOnJoin.add(id);
+            }
+        }
+        dirty.clear();
+        dirty.addAll(wipeOnJoin);
+        if (world != null) world.getWorldBorder().reset();
+        setNaturalRegen(true);
+        state = State.LOBBY;
+        clearGameData();
+        saveState();
+        Bukkit.broadcast(UHCPlugin.msg("Partida reiniciada por completo. Usa /ajustes y /start para empezar otra.", NamedTextColor.GREEN));
+    }
+
+    private void wipePlayer(Player p) {
+        p.getInventory().clear();
+        p.getEnderChest().clear();
+        p.setLevel(0);
+        p.setExp(0f);
+    }
+
+    /** Activa o desactiva la regeneracion natural del mundo (el nombre de la regla cambio en 1.21.11; se prueban ambos). */
+    private void setNaturalRegen(boolean on) {
+        String v = on ? "true" : "false";
+        var console = Bukkit.getConsoleSender();
+        Bukkit.dispatchCommand(console, "gamerule natural_health_regeneration " + v);
+        Bukkit.dispatchCommand(console, "gamerule naturalRegeneration " + v);
     }
 
     private void resetPlayer(Player p, boolean teleportToSpawn) {
@@ -347,6 +393,7 @@ public class GameManager {
         switch (state) {
             case LOBBY -> {
                 if (dirty.remove(id)) resetPlayer(p, true);
+                if (wipeOnJoin.remove(id)) wipePlayer(p);
             }
             case RUNNING, ENDED -> {
                 if (teamOf.containsKey(id)) {

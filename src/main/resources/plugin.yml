@@ -11,6 +11,10 @@ commands:
     description: Termina y resetea la partida (el servidor queda listo para otra)
     usage: /uhcstop
     aliases: [uhcreset]
+  uhcrestart:
+    description: Reinicio completo de la partida para pruebas (vacía inventarios y vuelve al lobby)
+    usage: /uhcrestart
+    aliases: [reiniciar]
   ajustes:
     description: Abre el menú de ajustes
     usage: /ajustes

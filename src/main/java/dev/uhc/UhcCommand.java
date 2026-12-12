@@ -35,6 +35,10 @@ public class UhcCommand implements TabExecutor {
                 if (!admin(sender)) return true;
                 g.stop(sender);
             }
+            case "uhcrestart" -> {
+                if (!admin(sender)) return true;
+                g.restart(sender);
+            }
             case "ajustes" -> {
                 if (!admin(sender)) return true;
                 if (sender instanceof Player p) {

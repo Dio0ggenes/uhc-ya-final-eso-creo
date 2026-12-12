@@ -34,8 +34,9 @@ public class GameListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onRegain(EntityRegainHealthEvent e) {
         if (!(e.getEntity() instanceof Player p)) return;
-        if (e.getRegainReason() != EntityRegainHealthEvent.RegainReason.SATIATED) return;
-        if (g().isActive() && g().isInGame(p.getUniqueId())) e.setCancelled(true);
+        EntityRegainHealthEvent.RegainReason r = e.getRegainReason();
+        if (r != EntityRegainHealthEvent.RegainReason.SATIATED && r != EntityRegainHealthEvent.RegainReason.EATING) return;
+        if (g().getState() != GameManager.State.LOBBY) e.setCancelled(true);
     }
 
     /** Durante el arranque (teleportes) nadie recibe dano. */

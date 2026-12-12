@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.4.1` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.4.2` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -15,6 +15,7 @@ En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia 
 |---|---|
 | `/start` | Forma equipos, reparte el kit, teletransporta y empieza |
 | `/uhcstop` | Resetea la partida y deja el servidor listo para otra |
+| `/uhcrestart` (`/reiniciar`) | Reinicio completo para pruebas: vuelve al lobby y vacía inventario, cofre de ender y XP |
 | `/ajustes` | Menú de ajustes (solo en el lobby) |
 | `/coords` · `/tc <msg>` | Coordenadas / chat de equipo |
 | `/dia <1-5>` | Cambia el día (PvP, anuncios, mobs) |
@@ -35,6 +36,11 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.4.2
+- Sin regeneración natural: se cancela por evento durante toda la partida y además se desactiva la regla de juego (nombres 1.21.11 y anterior). Se restaura al resetear.
+- Cabeza dorada, manzana de pepitas, pan dorado y carne podrida dorada: ahora solo curan 2 corazones al instante (`items.heal: 4.0` en config).
+- Nuevo `/uhcrestart` (alias `/reiniciar`) para reiniciar la partida entera sin tocar archivos.
 
 ## Cambios en 0.4.1
 - Los spawns pendientes de jugadores desconectados al hacer `/start` ahora se guardan en `state.yml` (sobreviven a un reinicio).

@@ -27,8 +27,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -104,8 +102,7 @@ public class ItemListener implements Listener {
         if (id.equals(CustomItems.GOLDEN_HEAD)) {
             e.setUseItemInHand(Event.Result.DENY);
             consumeOne(p, e.getHand());
-            p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 20 * 10, 1));
-            p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 20 * 120, 0));
+            heal(p, itemHeal());
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_BURP, 1f, 1f);
         } else if (id.equals(CustomItems.REVIVER)) {
             e.setUseItemInHand(Event.Result.DENY);
@@ -120,23 +117,15 @@ public class ItemListener implements Listener {
         Player p = e.getPlayer();
 
         switch (id) {
-            case CustomItems.NUGGET_APPLE -> {
-                p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 20 * 6, 0));
-                p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 20 * 60, 0));
-            }
-            case CustomItems.GOLDEN_BREAD -> Bukkit.getScheduler().runTask(plugin, () -> {
-                heal(p, 4);
-                p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 20 * 5, 0));
-                p.addPotionEffect(new PotionEffect(PotionEffectType.SATURATION, 20 * 5, 1));
-            });
-            case CustomItems.GOLDEN_FLESH -> Bukkit.getScheduler().runTask(plugin, () -> {
-                heal(p, 12);
-                p.setFoodLevel(Math.max(0, p.getFoodLevel() - 10));
-                p.setSaturation(0f);
-                p.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, 20 * 10, 0));
-            });
+            case CustomItems.NUGGET_APPLE, CustomItems.GOLDEN_BREAD, CustomItems.GOLDEN_FLESH ->
+                    Bukkit.getScheduler().runTask(plugin, () -> heal(p, itemHeal()));
             default -> { }
         }
+    }
+
+    /** Curacion instantanea de los items custom (por defecto 4 = 2 corazones, como Salud instantanea I). */
+    private double itemHeal() {
+        return plugin.getConfig().getDouble("items.heal", 4.0);
     }
 
     private void heal(Player p, double amount) {

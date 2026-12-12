@@ -43,13 +43,13 @@ public class CustomItems {
     public ItemStack create(String id) {
         return switch (id) {
             case GOLDEN_HEAD -> make(Material.PLAYER_HEAD, id, "Cabeza dorada", NamedTextColor.GOLD,
-                    "Clic derecho para usar.", "Regeneración y absorción.");
+                    "Clic derecho para usar.", "Cura 2 corazones al instante.");
             case NUGGET_APPLE -> edible(make(Material.APPLE, id, "Manzana de pepitas", NamedTextColor.YELLOW,
-                    "Una manzana bañada en pepitas de oro.", "Regeneración corta y absorción."), 4, 2.4f);
+                    "Una manzana bañada en pepitas de oro.", "Cura 2 corazones al instante."), 4, 2.4f);
             case GOLDEN_BREAD -> edible(make(Material.BREAD, id, "Pan dorado", NamedTextColor.GOLD,
-                    "Cura al instante, regenera y sacia mucho."), 5, 6.0f);
+                    "Cura 2 corazones al instante y sacia mucho."), 5, 6.0f);
             case GOLDEN_FLESH -> edible(make(Material.ROTTEN_FLESH, id, "Carne podrida dorada", NamedTextColor.DARK_GREEN,
-                    "Cura mucho... pero te deja sin comida."), 4, 0.8f);
+                    "Cura 2 corazones al instante."), 4, 0.8f);
             case REVIVER -> make(Material.HEART_OF_THE_SEA, id, "Revividor", NamedTextColor.AQUA,
                     "Clic derecho para revivir a un compañero caído.");
             default -> null;
