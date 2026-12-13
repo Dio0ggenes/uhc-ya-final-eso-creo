@@ -127,7 +127,10 @@ public class RulesListener implements Listener {
         if (e.getDamage() <= 0 || e.getFinalDamage() > 0) return;
 
         EntityDamageEvent.DamageCause c = e.getCause();
-        if (c != EntityDamageEvent.DamageCause.ENTITY_ATTACK
+        // La explosion del megacreeper se bloquea por completo con el escudo
+        boolean mega = e instanceof EntityDamageByEntityEvent em0
+                && plugin.getMobs().is(em0.getDamager(), CustomMobs.MEGA_CREEPER);
+        if (!mega && c != EntityDamageEvent.DamageCause.ENTITY_ATTACK
                 && c != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK
                 && c != EntityDamageEvent.DamageCause.PROJECTILE) return;
 
@@ -138,7 +141,7 @@ public class RulesListener implements Listener {
         }
         final Player killer = attacker;
 
-        double leak = e.getDamage() * plugin.getConfig().getDouble("shield.leak-percent", 10) / 100.0;
+        double leak = mega ? 0.0 : e.getDamage() * plugin.getConfig().getDouble("shield.leak-percent", 10) / 100.0;
         int extra = plugin.getConfig().getInt("shield.extra-durability", 6);
 
         Bukkit.getScheduler().runTask(plugin, () -> {

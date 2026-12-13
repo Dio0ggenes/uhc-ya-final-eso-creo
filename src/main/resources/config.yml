@@ -48,3 +48,123 @@ starter-kit:
 
 items:
   heal: 4.0   # vida que curan los items custom (4 = 2 corazones)
+
+# Mobs custom: reemplazan spawns naturales a partir de min-day con la probabilidad "chance" (0 a 1)
+mobs:
+  enabled: true
+  tall_zombie:        # Dia 1: zombie alto (momia de jungla), muy rapido, lanza flechas de veneno
+    min-day: 1
+    chance: 0.20
+    health: 30
+    speed: 0.34
+    damage: 5
+    scale: 1.5          # 1.5 = unos 3 bloques de alto
+    arrow-cooldown-ticks: 60
+    arrow-damage: 1.5
+    poison-ticks: 40    # veneno I de 2 segundos
+  jungle_creeper:     # Dia 2: pequeno, rapido, explota sin romper y deja nube de veneno y debilidad
+    min-day: 2
+    chance: 0.30
+    health: 14
+    speed: 0.34
+    scale: 0.7
+    fuse-ticks: 50      # el creeper normal tarda 30
+    cloud-radius: 3.5
+    cloud-ticks: 200
+  mummy_skeleton:     # Dia 2: esqueleto momificado (bogged); tras N disparos se le rompe el arco
+    min-day: 2
+    chance: 0.30
+    health: 24
+    speed: 0.28
+    shots-before-break: 2
+    melee-speed: 0.36
+    melee-damage: 4
+    poison-ticks: 30
+  # ---- Dia 3
+  fungal_vindicator:  # Vindicador con dos hachas consumido por hongos: muy rapido, ataca el doble de rapido, veneno
+    min-day: 3
+    chance: 0.15
+    health: 24
+    speed: 0.42
+    damage: 3
+    poison-ticks: 60
+  jungle_phantom:     # Solo de noche, aparece hayas dormido o no. Te agarra, te sube y te suelta
+    min-day: 3
+    chance: 0.35      # probabilidad por jugador cada 10 s de noche
+    size: 2
+    health: 8
+    damage: 1
+    poison-ticks: 20
+    lift-ticks: 50
+    lift-amplifier: 2
+  jungle_creaking:    # 40 corazones, quieto si lo miras, se quema al sol y es debil al fuego
+    min-day: 3
+    chance: 0.10
+    health: 80
+    freeze-ticks: 30
+    poison-ticks: 60
+    fire-multiplier: 3.0
+  # ---- Dia 4
+  mega_creeper:       # Creeper electrico grande, bloqueable con escudo, nube de veneno II
+    min-day: 4
+    chance: 0.20
+    health: 30
+    speed: 0.26
+    scale: 1.6
+    explosion-radius: 2
+    cloud-radius: 5.0
+    cloud-ticks: 400
+  kamikaze_parrot:    # Va hacia ti cada vez mas rapido, te agarra, te sube y explota
+    min-day: 4
+    chance: 0.35
+    health: 6
+    flying-speed: 0.6
+    explosion-power: 2.0
+  # ---- Extras (spawn natural)
+  fungal_jaguar:      # Se te sube encima ~3 s (sin moverte), 1 corazon de dano, veneno 3 s y muere
+    min-day: 2
+    chance: 0.25
+    health: 14
+    speed: 0.42
+    damage: 2.0
+    hold-ticks: 60
+    poison-ticks: 60
+  poison_frog:        # Lengua, se sube encima 5-10 s con veneno constante y luego alucinaciones
+    min-day: 2
+    chance: 0.20
+    health: 10
+    hallucination-ticks: 600
+  # ---- Dia 5 (salen de los portales del Nether; min-day/chance no se usan)
+  wither_blaze:       # Esqueleto wither fusionado con blaze: vuela y dispara calaveras (Wither)
+    health: 28
+    skull-damage: 4.0
+    wither-ticks: 100
+  nether_rider:       # Piglin sobre hoglin; se zombifican, se enfadan si matas a uno
+    scale: 1.3
+    hoglin-health: 40
+    hoglin-speed: 0.32
+    hoglin-damage: 6
+    piglin-health: 32
+    piglin-speed: 0.35
+    zombify-after-ticks: 600   # tiempo cerca de un jugador antes de zombificarse
+    piglin-zombify-delay-ticks: 40
+    zoglin-health: 40
+    zoglin-speed: 0.42
+    zoglin-damage: 4
+    zpiglin-health: 32
+    zpiglin-speed: 0.34
+    zpiglin-damage: 3
+    poison-ticks: 80
+    enrage-speed: 1.3
+    enrage-damage: 1.5
+
+# Portales del Nether del ultimo dia (no se pueden usar, de ellos salen mobs)
+portals:
+  min-day: 5
+  chance: 0.4               # probabilidad en cada comprobacion
+  check-interval-ticks: 600
+  max-portals: 2
+  lifetime-ticks: 2400
+  spawn-interval-ticks: 160
+  max-mobs: 6
+

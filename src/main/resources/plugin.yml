@@ -29,6 +29,9 @@ commands:
   uhcgive:
     description: Te da un item custom (para probar)
     usage: /uhcgive <item> [cantidad]
+  uhcmob:
+    description: Invoca mobs custom para probar (o /uhcmob clear para borrarlos)
+    usage: /uhcmob <mob|portal|alucinacion|clear> [cantidad]
   dia:
     description: Cambia el día de la partida
     usage: /dia <1-5>

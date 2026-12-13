@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.4.2` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.6.0` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -36,6 +36,19 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.6.0 (mobs completos)
+- Día 3: **vindicador de hongos** (dos hachas, muy rápido, ataca el doble de rápido, veneno) y **phantom de jungla** (solo de noche, te agarra, te sube y te suelta).
+- Día 4: **megacreeper** (eléctrico, grande, 100 % bloqueable con escudo, nube de veneno II) y **loro explosivo** (cada vez más rápido, te agarra y explota).
+- Día 5: **portales del Nether** cerca de los jugadores (no se pueden usar) de los que salen esqueletos, piglins, el **esqueleto wither fusionado con blaze** (vuela, calaveras wither) y el **jinete del Nether** (piglin sobre hoglin que se zombifican y se enfadan al morir su compañero).
+- Extras de spawn natural: **jaguar de hongos** (te inmoviliza ~3 s), **creaking de jungla** (40 corazones, quieto si lo miras, se quema al sol) y **rana dardo** (se sube encima con veneno y luego provoca alucinaciones de creepers falsos).
+- `/uhcmob` ahora también acepta `portal` y `alucinacion` para probar.
+
+## Cambios en 0.5.0 (mobs, parte 1)
+- Sistema de mobs custom: reemplazan spawns naturales según el día (`mobs:` en config.yml, con `min-day` y `chance`).
+- Día 1: **zombie alto** (husk de ~3 bloques, muy rápido, lanza flechas de veneno).
+- Día 2: **creeper de jungla** (pequeño, rápido, explota sin romper bloques y deja nube de veneno y debilidad) y **esqueleto momificado** (bogged; tras 2 disparos pierde el arco y ataca cuerpo a cuerpo con veneno).
+- `/uhcmob <mob|clear> [cantidad]` para probarlos. `/uhcstop` y `/uhcrestart` los eliminan.
 
 ## Cambios en 0.4.2
 - Sin regeneración natural: se cancela por evento durante toda la partida y además se desactiva la regla de juego (nombres 1.21.11 y anterior). Se restaura al resetear.

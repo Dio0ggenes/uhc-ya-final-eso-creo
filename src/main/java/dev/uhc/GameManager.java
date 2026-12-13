@@ -306,6 +306,9 @@ public class GameManager {
         startSeq++;
         plugin.getFinalManager().reset();
         plugin.getDays().reset();
+        plugin.getMobs().removeAll();
+        plugin.getPortals().removeAll();
+        plugin.getHallucinations().clearAll();
         World world = Bukkit.getWorld(plugin.getSettings().worldName);
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (dirty.remove(p.getUniqueId())) resetPlayer(p, true);
@@ -323,6 +326,9 @@ public class GameManager {
         startSeq++;
         plugin.getFinalManager().reset();
         plugin.getDays().reset();
+        plugin.getMobs().removeAll();
+        plugin.getPortals().removeAll();
+        plugin.getHallucinations().clearAll();
         World world = Bukkit.getWorld(plugin.getSettings().worldName);
         Set<UUID> participants = new HashSet<>(dirty);
         participants.addAll(teamOf.keySet());

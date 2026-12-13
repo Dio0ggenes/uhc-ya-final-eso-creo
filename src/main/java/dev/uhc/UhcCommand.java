@@ -112,6 +112,35 @@ public class UhcCommand implements TabExecutor {
                 it.setAmount(n);
                 p.getInventory().addItem(it);
             }
+            case "uhcmob" -> {
+                if (!admin(sender)) return true;
+                if (args.length == 1 && args[0].equalsIgnoreCase("clear")) {
+                    sender.sendMessage(UHCPlugin.msg("Mobs custom eliminados: " + plugin.getMobs().removeAll(), NamedTextColor.GREEN));
+                    return true;
+                }
+                if (!(sender instanceof Player p)) {
+                    sender.sendMessage("Solo jugadores.");
+                    return true;
+                }
+                if (args.length == 1 && args[0].equalsIgnoreCase("portal")) {
+                    if (!plugin.getPortals().spawnNear(p)) sender.sendMessage(usage("No he encontrado sitio para el portal."));
+                    return true;
+                }
+                if (args.length == 1 && args[0].equalsIgnoreCase("alucinacion")) {
+                    plugin.getHallucinations().start(p, 600);
+                    return true;
+                }
+                if (args.length == 0 || !CustomMobs.IDS.contains(args[0].toLowerCase())) {
+                    sender.sendMessage(usage("/uhcmob <" + String.join("|", CustomMobs.IDS) + "|portal|alucinacion|clear> [cantidad]"));
+                    return true;
+                }
+                int n = 1;
+                if (args.length > 1) {
+                    Integer v = parseInt(args[1]);
+                    if (v != null && v > 0 && v <= 20) n = v;
+                }
+                for (int i = 0; i < n; i++) plugin.getMobs().spawn(args[0].toLowerCase(), p.getLocation());
+            }
             case "templo" -> {
                 if (!admin(sender)) return true;
                 templo(sender, args);
@@ -268,6 +297,15 @@ public class UhcCommand implements TabExecutor {
         switch (cmd.getName().toLowerCase()) {
             case "uhcgive":
                 if (a.length == 1) return CustomItems.IDS;
+                break;
+            case "uhcmob":
+                if (a.length == 1) {
+                    List<String> l = new java.util.ArrayList<>(CustomMobs.IDS);
+                    l.add("portal");
+                    l.add("alucinacion");
+                    l.add("clear");
+                    return l;
+                }
                 break;
             case "dia":
                 if (a.length == 1) return List.of("1", "2", "3", "4", "5");

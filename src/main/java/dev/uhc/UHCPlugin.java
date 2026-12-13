@@ -16,6 +16,9 @@ public final class UHCPlugin extends JavaPlugin {
     private DayManager days;
     private FinalManager finalManager;
     private CustomItems items;
+    private CustomMobs mobs;
+    private Hallucinations hallucinations;
+    private NetherPortals portals;
 
     @Override
     public void onEnable() {
@@ -40,14 +43,19 @@ public final class UHCPlugin extends JavaPlugin {
 
         items = new CustomItems(this);
         items.registerRecipes();
+        mobs = new CustomMobs(this);
+        hallucinations = new Hallucinations(this);
+        portals = new NetherPortals(this);
 
         Bukkit.getPluginManager().registerEvents(new GameListener(this), this);
         Bukkit.getPluginManager().registerEvents(new ItemListener(this), this);
         Bukkit.getPluginManager().registerEvents(new RulesListener(this), this);
+        Bukkit.getPluginManager().registerEvents(new MobListener(this, mobs, hallucinations), this);
+        Bukkit.getPluginManager().registerEvents(portals, this);
         Bukkit.getPluginManager().registerEvents(settingsGui, this);
 
         UhcCommand executor = new UhcCommand(this);
-        for (String name : new String[]{"start", "uhcstop", "uhcrestart", "ajustes", "coords", "tc", "dia", "pvp", "templo", "borde", "final", "uhcgive"}) {
+        for (String name : new String[]{"start", "uhcstop", "uhcrestart", "ajustes", "coords", "tc", "dia", "pvp", "templo", "borde", "final", "uhcgive", "uhcmob"}) {
             PluginCommand pc = getCommand(name);
             if (pc != null) pc.setExecutor(executor);
         }
@@ -60,6 +68,8 @@ public final class UHCPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (items != null) items.unregisterRecipes();
+        if (portals != null) portals.removeAll();
+        if (hallucinations != null) hallucinations.clearAll();
         if (game != null) game.saveState();
         if (scoreboards != null) scoreboards.stop();
     }
@@ -72,6 +82,9 @@ public final class UHCPlugin extends JavaPlugin {
     public DayManager getDays() { return days; }
     public FinalManager getFinalManager() { return finalManager; }
     public CustomItems getItems() { return items; }
+    public CustomMobs getMobs() { return mobs; }
+    public Hallucinations getHallucinations() { return hallucinations; }
+    public NetherPortals getPortals() { return portals; }
 
     public static Component msg(String text, NamedTextColor color) {
         return Component.text("[UHC] ", NamedTextColor.GOLD).append(Component.text(text, color));
