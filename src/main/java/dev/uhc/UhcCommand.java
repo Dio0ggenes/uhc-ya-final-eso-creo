@@ -99,8 +99,13 @@ public class UhcCommand implements TabExecutor {
                     sender.sendMessage("Solo jugadores.");
                     return true;
                 }
-                if (args.length == 0 || !CustomItems.IDS.contains(args[0].toLowerCase())) {
-                    sender.sendMessage(usage("/uhcgive <" + String.join("|", CustomItems.IDS) + "> [cantidad]"));
+                String gid = args.length > 0 ? args[0].toLowerCase() : "";
+                boolean isItem = CustomItems.IDS.contains(gid);
+                boolean isLoot = Loot.IDS.contains(gid);
+                if (!isItem && !isLoot) {
+                    List<String> all = new java.util.ArrayList<>(CustomItems.IDS);
+                    all.addAll(Loot.IDS);
+                    sender.sendMessage(usage("/uhcgive <" + String.join("|", all) + "> [cantidad]"));
                     return true;
                 }
                 int n = 1;
@@ -108,7 +113,7 @@ public class UhcCommand implements TabExecutor {
                     Integer v = parseInt(args[1]);
                     if (v != null && v > 0 && v <= 64) n = v;
                 }
-                ItemStack it = plugin.getItems().create(args[0].toLowerCase());
+                ItemStack it = isItem ? plugin.getItems().create(gid) : plugin.getLoot().create(gid, 1);
                 it.setAmount(n);
                 p.getInventory().addItem(it);
             }
@@ -296,7 +301,11 @@ public class UhcCommand implements TabExecutor {
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, @NotNull String[] a) {
         switch (cmd.getName().toLowerCase()) {
             case "uhcgive":
-                if (a.length == 1) return CustomItems.IDS;
+                if (a.length == 1) {
+                    List<String> all = new java.util.ArrayList<>(CustomItems.IDS);
+                    all.addAll(Loot.IDS);
+                    return all;
+                }
                 break;
             case "uhcmob":
                 if (a.length == 1) {

@@ -84,8 +84,21 @@ public class CustomItems {
         }
         meta.lore(l);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
+        Models.apply(plugin, meta, modelOf(id));
         it.setItemMeta(meta);
         return it;
+    }
+
+    /** Nombre del modelo de item en el resource pack (assets/uhc/items/<nombre>.json). */
+    private static String modelOf(String id) {
+        return switch (id) {
+            case GOLDEN_HEAD -> "golden_head";
+            case NUGGET_APPLE -> "nugget_apple";
+            case GOLDEN_BREAD -> "golden_bread";
+            case GOLDEN_FLESH -> "golden_flesh";
+            case REVIVER -> "reviver";
+            default -> null;
+        };
     }
 
     public ItemStack playerHead(OfflinePlayer owner) {

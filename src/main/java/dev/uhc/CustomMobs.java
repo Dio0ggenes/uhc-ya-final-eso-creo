@@ -271,6 +271,8 @@ public class CustomMobs {
     /** Phantom de jungla: poca vida y poco dano; su habilidad es levantarte y soltarte. */
     private void setupJunglePhantom(Phantom p) {
         tag(p, JUNGLE_PHANTOM);
+        Bukkit.getMobGoals().removeAllGoals(p); // la IA vanilla da vueltas sin atacar: lo pilota MobListener
+        p.setGravity(false);
         p.setSize((int) cfg(JUNGLE_PHANTOM, "size", 2));
         health(p, cfg(JUNGLE_PHANTOM, "health", 8.0));
         p.setRemoveWhenFarAway(true);
@@ -292,6 +294,8 @@ public class CustomMobs {
     /** Loro explosivo: kamikaze que acelera al acercarse. */
     private void setupKamikazeParrot(Parrot p) {
         tag(p, KAMIKAZE_PARROT);
+        Bukkit.getMobGoals().removeAllGoals(p); // sin la IA de loro: lo pilota MobListener
+        p.setGravity(false);
         health(p, cfg(KAMIKAZE_PARROT, "health", 6.0));
         attr(p, Attribute.FLYING_SPEED, cfg(KAMIKAZE_PARROT, "flying-speed", 0.6));
         p.setRemoveWhenFarAway(true);
@@ -342,6 +346,7 @@ public class CustomMobs {
     /** Jaguar consumido por hongos: salta sobre ti, te inmoviliza ~3 s, te envenena y muere. */
     private void setupFungalJaguar(Ocelot o) {
         tag(o, FUNGAL_JAGUAR);
+        Bukkit.getMobGoals().removeAllGoals(o); // sin huir de los jugadores ni la IA de ocelote
         o.setAdult();
         attr(o, Attribute.MOVEMENT_SPEED, cfg(FUNGAL_JAGUAR, "speed", 0.42));
         health(o, cfg(FUNGAL_JAGUAR, "health", 14.0));

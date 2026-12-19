@@ -77,15 +77,12 @@ public class NetherPortals implements Listener {
 
     private void tick() {
         clock += 20;
-        if (plugin.getGame().getState() != GameManager.State.RUNNING) {
-            if (!portals.isEmpty()) removeAll();
-            return;
-        }
+        boolean running = plugin.getGame().getState() == GameManager.State.RUNNING;
         World w = Bukkit.getWorld(plugin.getSettings().worldName);
         if (w == null) return;
 
-        // Creacion ocasional cerca de un jugador
-        if (clock - lastCreate >= (long) cfg("check-interval-ticks", 600)) {
+        // Creacion ocasional cerca de un jugador (solo con la partida en marcha)
+        if (running && clock - lastCreate >= (long) cfg("check-interval-ticks", 600)) {
             lastCreate = clock;
             if (plugin.getDays().getDay() >= (int) cfg("min-day", 5)
                     && portals.size() < (int) cfg("max-portals", 2)
@@ -100,7 +97,7 @@ public class NetherPortals implements Listener {
         while (it.hasNext()) {
             Portal p = it.next();
             Location c = p.center();
-            w.spawnParticle(Particle.PORTAL, c.clone().add(0, 2, 0), 12, 0.6, 1.0, 0.6, 0.1);
+            p.world.spawnParticle(Particle.PORTAL, c.clone().add(0, 2, 0), 12, 0.6, 1.0, 0.6, 0.1);
             if (clock >= p.expire) {
                 restore(p);
                 it.remove();
@@ -132,36 +129,70 @@ public class NetherPortals implements Listener {
 
     // ------------------------------------------------------------------ crear / quitar
 
-    /** Crea un portal a 18-32 bloques del jugador. Devuelve false si no encontro sitio. */
+    /** Crea un portal a 10-18 bloques del jugador y exactamente a su altura. Devuelve false si no pudo. */
     public boolean spawnNear(Player target) {
         World w = target.getWorld();
+        int py = target.getLocation().getBlockY();
+        double min = cfg("min-distance", 10);
+        double max = cfg("max-distance", 18);
         for (int attempt = 0; attempt < 16; attempt++) {
             double ang = rnd.nextDouble() * Math.PI * 2;
-            double dist = 18 + rnd.nextDouble() * 14;
+            double dist = min + rnd.nextDouble() * (max - min);
             int x = target.getLocation().getBlockX() + (int) (Math.cos(ang) * dist);
             int z = target.getLocation().getBlockZ() + (int) (Math.sin(ang) * dist);
             if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
-            int gy = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
-            Block ground = w.getBlockAt(x, gy, z);
-            Material gm = ground.getType();
-            if (!gm.isSolid() || ground.isLiquid() || Tag.LOGS.isTagged(gm) || Tag.LEAVES.isTagged(gm)) continue;
-            build(new Portal(w, x, gy + 1, z, rnd.nextBoolean()));
+            if (py < w.getMinHeight() + 3 || py + 6 >= w.getMaxHeight()) continue;
+            build(new Portal(w, x, py, z, rnd.nextBoolean()));
             target.sendMessage(UHCPlugin.msg("Se ha abierto un portal del Nether cerca...", NamedTextColor.DARK_RED));
             return true;
         }
         return false;
     }
 
+    private void save(Portal p, Block b) {
+        p.blocks.add(b);
+        p.saved.add(b.getBlockData());
+    }
+
     private void build(Portal p) {
         BlockData portalData = Material.NETHER_PORTAL.createBlockData();
         if (portalData instanceof Orientable o) o.setAxis(p.alongX ? Axis.X : Axis.Z);
         BlockData frame = Material.OBSIDIAN.createBlockData();
+        BlockData air = Material.AIR.createBlockData();
+        BlockData floor = Material.BLACKSTONE.createBlockData();
 
+        // Zona despejada delante y detras del marco (para que salgan los mobs) y suelo si no lo hay
+        for (int i = -1; i <= 4; i++) {
+            for (int k = -2; k <= 2; k++) {
+                if (k == 0) continue;
+                Block below = cell(p, i, -1, k);
+                Material bm = below.getType();
+                if (!bm.isSolid()) {
+                    save(p, below);
+                    below.setBlockData(floor, false);
+                }
+                for (int j = 0; j <= 3; j++) {
+                    Block b = cell(p, i, j, k);
+                    if (!b.getType().isAir()) {
+                        save(p, b);
+                        b.setBlockData(air, false);
+                    }
+                }
+            }
+        }
+        // Suelo bajo el propio marco
+        for (int i = 0; i < 4; i++) {
+            Block below = cell(p, i, -1, 0);
+            if (!below.getType().isSolid()) {
+                save(p, below);
+                below.setBlockData(floor, false);
+            }
+        }
+        // Marco de obsidiana y portal
         for (int i = 0; i < 4; i++) {
             for (int j = 0; j < 5; j++) {
-                Block b = p.alongX ? p.world.getBlockAt(p.x + i, p.y + j, p.z) : p.world.getBlockAt(p.x, p.y + j, p.z + i);
-                p.blocks.add(b);
-                p.saved.add(b.getBlockData());
+                Block b = cell(p, i, j, 0);
+                save(p, b);
                 boolean edge = i == 0 || i == 3 || j == 0 || j == 4;
                 b.setBlockData(edge ? frame : portalData, false);
             }
@@ -172,8 +203,13 @@ public class NetherPortals implements Listener {
         p.world.playSound(p.center(), Sound.BLOCK_PORTAL_TRIGGER, 1.0f, 1.0f);
     }
 
+    /** Bloque del portal: i a lo largo del marco, j en altura, k perpendicular al marco. */
+    private Block cell(Portal p, int i, int j, int k) {
+        return p.alongX ? p.world.getBlockAt(p.x + i, p.y + j, p.z + k) : p.world.getBlockAt(p.x + k, p.y + j, p.z + i);
+    }
+
     private void restore(Portal p) {
-        for (int i = 0; i < p.blocks.size(); i++) {
+        for (int i = p.blocks.size() - 1; i >= 0; i--) {
             p.blocks.get(i).setBlockData(p.saved.get(i), false);
         }
         p.blocks.clear();

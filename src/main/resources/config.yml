@@ -88,7 +88,7 @@ mobs:
     speed: 0.42
     damage: 3
     poison-ticks: 60
-  jungle_phantom:     # Solo de noche, aparece hayas dormido o no. Te agarra, te sube y te suelta
+  jungle_phantom:     # Solo de noche (al soltarte explota y deja nube de veneno), aparece hayas dormido o no. Te agarra, te sube y te suelta
     min-day: 3
     chance: 0.35      # probabilidad por jugador cada 10 s de noche
     size: 2
@@ -97,6 +97,8 @@ mobs:
     poison-ticks: 20
     lift-ticks: 50
     lift-amplifier: 2
+    fly-speed: 0.42
+    explosion-power: 1.5
   jungle_creaking:    # 40 corazones, quieto si lo miras, se quema al sol y es debil al fuego
     min-day: 3
     chance: 0.10
@@ -104,6 +106,7 @@ mobs:
     freeze-ticks: 30
     poison-ticks: 60
     fire-multiplier: 3.0
+    damage: 4.0               # golpe de la segunda fase (furioso)
   # ---- Dia 4
   mega_creeper:       # Creeper electrico grande, bloqueable con escudo, nube de veneno II
     min-day: 4
@@ -111,7 +114,7 @@ mobs:
     health: 30
     speed: 0.26
     scale: 1.6
-    explosion-radius: 2
+    explosion-radius: 3          # creeper cargado = 3 (potencia 6)
     cloud-radius: 5.0
     cloud-ticks: 400
   kamikaze_parrot:    # Va hacia ti cada vez mas rapido, te agarra, te sube y explota
@@ -119,7 +122,7 @@ mobs:
     chance: 0.35
     health: 6
     flying-speed: 0.6
-    explosion-power: 2.0
+    explosion-power: 2.5
   # ---- Extras (spawn natural)
   fungal_jaguar:      # Se te sube encima ~3 s (sin moverte), 1 corazon de dano, veneno 3 s y muere
     min-day: 2
@@ -137,8 +140,9 @@ mobs:
   # ---- Dia 5 (salen de los portales del Nether; min-day/chance no se usan)
   wither_blaze:       # Esqueleto wither fusionado con blaze: vuela y dispara calaveras (Wither)
     health: 28
-    skull-damage: 4.0
+    skull-damage: 9.0
     wither-ticks: 100
+    wither-amplifier: 1
   nether_rider:       # Piglin sobre hoglin; se zombifican, se enfadan si matas a uno
     scale: 1.3
     hoglin-health: 40
@@ -167,4 +171,31 @@ portals:
   lifetime-ticks: 2400
   spawn-interval-ticks: 160
   max-mobs: 6
+  min-distance: 10           # el portal aparece a la altura del jugador
+  max-distance: 18
+
+# Materiales que sueltan los mobs y sus efectos
+loot:
+  zombie-flesh: 16          # zombie alto: carne podrida
+  parrot-gunpowder: 2       # loro explosivo (si lo matas antes de que explote)
+  parrot-feather: 1         # pluma explosiva
+  frog-skin: 1
+  creaking-resin: 3
+  wither-rod: 1
+  mega-potion: 1
+  phantom-scale: 2
+  resin-held-penalty: 4.0   # vida maxima que pierdes sujetando resina (4 = 2 corazones)
+  resin-sword-penalty: 1.0  # por golpe (1 = medio corazon)
+  resin-sword-seconds: 60
+  fall-reduction: 0.5       # pechera amortiguada: reduccion del dano de caida
+  paralysis-ticks: 60
+  mega-poison-ticks: 40
+  mega-poison-amplifier: 4  # veneno V
+
+# Resource pack (UHCAlcantarillas-ResourcePack.zip): sube el zip a un enlace directo y pon aqui la URL y su SHA-1
+resource-pack:
+  url: ""
+  sha1: ""
+  force: true
+  use-item-models: true     # false = los items usan el aspecto vanilla (si no hay pack)
 

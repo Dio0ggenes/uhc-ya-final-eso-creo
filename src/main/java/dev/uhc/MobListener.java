@@ -9,6 +9,8 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Arrow;
@@ -81,6 +83,10 @@ public class MobListener implements Listener {
     private final Map<UUID, Long> frogEnd = new HashMap<>();
     private final Set<UUID> tonguing = new HashSet<>();
     private final Set<UUID> exploding = new HashSet<>();
+    private final Set<UUID> grabbing = new HashSet<>();
+    private final Map<UUID, Long> leapCd = new HashMap<>();
+    private final Map<UUID, Long> phantomRetreat = new HashMap<>();
+    private final Map<UUID, Integer> creakAtk = new HashMap<>();
     private int tickCount = 0;
 
     public MobListener(UHCPlugin plugin, CustomMobs mobs, Hallucinations hall) {
@@ -99,6 +105,7 @@ public class MobListener implements Listener {
         add(EntityType.PARROT, CustomMobs.KAMIKAZE_PARROT);
 
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 5L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::fastTick, 20L, 2L);
     }
 
     private void add(EntityType t, String... ids) {
@@ -153,8 +160,15 @@ public class MobListener implements Listener {
                     new PotionEffect(PotionEffectType.WEAKNESS, 200, 0));
         } else if (CustomMobs.MEGA_CREEPER.equals(id)) {
             e.blockList().clear();
-            // Veneno II de 5 s que se renueva mientras sigas dentro de la nube
-            cloud(l, (float) mobs.cfg(id, "cloud-radius", 5.0), (int) mobs.cfg(id, "cloud-ticks", 400),
+            double r = mobs.cfg(id, "cloud-radius", 5.0);
+            // Veneno II de 5 s al instante para todos los cercanos...
+            for (Entity en : l.getWorld().getNearbyEntities(l, r, r, r)) {
+                if (en instanceof LivingEntity le && !(le instanceof Creeper)) {
+                    le.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 100, 1));
+                }
+            }
+            // ...y una nube que lo renueva mientras sigas dentro
+            cloud(l, (float) r, (int) mobs.cfg(id, "cloud-ticks", 400),
                     Color.fromRGB(0x3E6B1E),
                     new PotionEffect(PotionEffectType.POISON, 100, 1));
         }
@@ -207,7 +221,8 @@ public class MobListener implements Listener {
         if (!(ws.getShooter() instanceof Blaze bl) || !mobs.is(bl, CustomMobs.WITHER_BLAZE)) return;
         if (e.getHitEntity() instanceof Player p) {
             p.addPotionEffect(new PotionEffect(PotionEffectType.WITHER,
-                    (int) mobs.cfg(CustomMobs.WITHER_BLAZE, "wither-ticks", 100), 0));
+                    (int) mobs.cfg(CustomMobs.WITHER_BLAZE, "wither-ticks", 100),
+                    (int) mobs.cfg(CustomMobs.WITHER_BLAZE, "wither-amplifier", 1)));
         }
     }
 
@@ -219,7 +234,7 @@ public class MobListener implements Listener {
 
         // Calavera del esqueleto wither fusionado
         if (d instanceof WitherSkull ws && ws.getShooter() instanceof Blaze bl && mobs.is(bl, CustomMobs.WITHER_BLAZE)) {
-            e.setDamage(mobs.cfg(CustomMobs.WITHER_BLAZE, "skull-damage", 4.0));
+            e.setDamage(mobs.cfg(CustomMobs.WITHER_BLAZE, "skull-damage", 9.0));
             return;
         }
 
@@ -318,33 +333,56 @@ public class MobListener implements Listener {
     // ================================================================== tick principal
 
     private void tick() {
-        if (plugin.getGame().getState() != GameManager.State.RUNNING) return;
-        World w = Bukkit.getWorld(plugin.getSettings().worldName);
-        if (w == null) return;
+        if (!plugin.getConfig().getBoolean("mobs.enabled", true)) return;
+        boolean running = plugin.getGame().getState() == GameManager.State.RUNNING;
         tickCount++;
 
-        List<Player> players = new ArrayList<>();
-        for (Player p : w.getPlayers()) {
-            if (p.getGameMode() == GameMode.SURVIVAL && !p.isDead()) players.add(p);
+        for (World w : Bukkit.getWorlds()) {
+            List<Player> players = alive(w);
+            tallZombies(w);
+            mummies(w);
+            vindicators(w, players);
+            jaguars(w, players);
+            creakings(w, players);
+            frogs(w, players);
+            riders(w, players);
+            if (running && tickCount % 40 == 0 && w.getName().equals(plugin.getSettings().worldName)) {
+                phantomSpawner(w, players);
+            }
         }
-
-        tallZombies(w);
-        mummies(w);
-        vindicators(w, players);
-        jaguars(w, players);
-        creakings(w, players);
-        frogs(w, players);
-        parrots(w, players);
-        riders(w, players);
-        if (tickCount % 40 == 0) phantomSpawner(w, players);
 
         if (tickCount % 200 == 0) {
             lastShot.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
             lastMelee.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
             frogCd.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
             frogEnd.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
+            leapCd.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
+            phantomRetreat.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
+            creakAtk.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
             long now = System.currentTimeMillis();
             busyUntil.values().removeIf(t -> t < now);
+        }
+    }
+
+    /** Jugadores que pueden ser objetivo de los mobs (supervivencia o aventura, vivos). */
+    private List<Player> alive(World w) {
+        List<Player> out = new ArrayList<>();
+        for (Player p : w.getPlayers()) {
+            GameMode g = p.getGameMode();
+            if ((g == GameMode.SURVIVAL || g == GameMode.ADVENTURE) && !p.isDead()) out.add(p);
+        }
+        return out;
+    }
+
+    /** Movimiento fino (cada 2 ticks) de los mobs que se pilotan a mano: loro, phantom y creaking furioso. */
+    private void fastTick() {
+        if (!plugin.getConfig().getBoolean("mobs.enabled", true)) return;
+        for (World w : Bukkit.getWorlds()) {
+            List<Player> ps = alive(w);
+            if (ps.isEmpty()) continue;
+            steerParrots(w, ps);
+            steerPhantoms(w, ps);
+            rageCreakings(w, ps);
         }
     }
 
@@ -468,13 +506,30 @@ public class MobListener implements Listener {
                 (int) mobs.cfg(CustomMobs.JUNGLE_PHANTOM, "poison-ticks", 20), 0));
         victim.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, lift,
                 (int) mobs.cfg(CustomMobs.JUNGLE_PHANTOM, "lift-amplifier", 2)));
+        final UUID pid = ph.getUniqueId();
+        grabbing.add(pid);
         new BukkitRunnable() {
             int t = 0;
 
             @Override
             public void run() {
-                if (!ph.isValid() || !victim.isOnline() || victim.isDead() || t >= lift) {
+                if (!ph.isValid() || !victim.isOnline() || victim.isDead()) {
                     victim.removePotionEffect(PotionEffectType.LEVITATION);
+                    grabbing.remove(pid);
+                    cancel();
+                    return;
+                }
+                if (t >= lift) {
+                    // Llega arriba: te suelta, explota y deja una nube de veneno
+                    victim.removePotionEffect(PotionEffectType.LEVITATION);
+                    grabbing.remove(pid);
+                    Location l = ph.getLocation();
+                    World w = l.getWorld();
+                    if (w != null) {
+                        w.createExplosion(l, (float) mobs.cfg(CustomMobs.JUNGLE_PHANTOM, "explosion-power", 1.5), false, false, ph);
+                        cloud(l, 3.0f, 160, Color.fromRGB(0x5C7A29), new PotionEffect(PotionEffectType.POISON, 100, 0));
+                    }
+                    ph.remove();
                     cancel();
                     return;
                 }
@@ -484,51 +539,110 @@ public class MobListener implements Listener {
         }.runTaskTimer(plugin, 1L, 2L);
     }
 
+    /** Movimiento del phantom: va directo a por ti, te golpea y se aparta un momento. */
+    private void steerPhantoms(World w, List<Player> ps) {
+        long now = System.currentTimeMillis();
+        for (Phantom ph : w.getEntitiesByClass(Phantom.class)) {
+            if (!mobs.is(ph, CustomMobs.JUNGLE_PHANTOM)) continue;
+            UUID id = ph.getUniqueId();
+            if (grabbing.contains(id)) continue;
+            Player t = nearest(ph.getLocation(), ps, 40);
+            if (t == null) continue;
+            Vector to = t.getEyeLocation().toVector().subtract(ph.getLocation().toVector());
+            double d = to.length();
+            if (d < 0.01) continue;
+            Long ret = phantomRetreat.get(id);
+            if (ret != null && now < ret) {
+                ph.setVelocity(to.clone().normalize().multiply(-0.35).setY(0.25));
+                continue;
+            }
+            if (d <= 1.9) {
+                t.damage(mobs.cfg(CustomMobs.JUNGLE_PHANTOM, "damage", 1.0), ph);
+                phantomRetreat.put(id, now + 3000);
+                continue;
+            }
+            ph.setVelocity(to.normalize().multiply(mobs.cfg(CustomMobs.JUNGLE_PHANTOM, "fly-speed", 0.42)));
+        }
+    }
+
     // ------------------------------------------------------------------ dia 4: loro explosivo
 
-    private void parrots(World w, List<Player> players) {
+    /** Movimiento del loro: vuela directo hacia ti y cuanto mas cerca, mas rapido. */
+    private void steerParrots(World w, List<Player> ps) {
         for (Parrot p : w.getEntitiesByClass(Parrot.class)) {
             if (!mobs.is(p, CustomMobs.KAMIKAZE_PARROT)) continue;
             if (exploding.contains(p.getUniqueId())) continue;
-            Player t = nearest(p.getLocation(), players, 28);
+            Player t = nearest(p.getLocation(), ps, 28);
             if (t == null) continue;
-            double d = p.getLocation().distance(t.getLocation());
-            double speed = 1.0 + Math.max(0.0, 28.0 - d) / 7.0; // cuanto mas cerca, mas rapido
-            p.getPathfinder().moveTo(t.getEyeLocation(), speed);
-            if (d <= 1.8) grabAndExplode(p, t);
+            Vector to = t.getEyeLocation().toVector().subtract(p.getLocation().toVector());
+            double d = to.length();
+            if (d <= 1.7) {
+                grabAndExplode(p, t);
+                continue;
+            }
+            double sp = Math.min(0.6, 0.18 + (28.0 - d) / 28.0 * 0.45); // cuanto mas cerca, mas rapido
+            p.setVelocity(to.normalize().multiply(sp));
         }
     }
 
     private void grabAndExplode(Parrot p, Player t) {
-        UUID id = p.getUniqueId();
+        final UUID id = p.getUniqueId();
         exploding.add(id);
         t.setVelocity(new Vector(0, 0.9, 0));
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            exploding.remove(id);
-            if (!p.isValid()) return;
-            Location l = p.getLocation();
-            World w = l.getWorld();
-            if (w == null) return;
-            w.createExplosion(l, (float) mobs.cfg(CustomMobs.KAMIKAZE_PARROT, "explosion-power", 2.0), false, false, p);
-            cloud(l, 3.0f, 160, Color.fromRGB(0x5C7A29), new PotionEffect(PotionEffectType.POISON, 100, 0));
-            p.remove();
-        }, 10L);
+        new BukkitRunnable() {
+            int n = 0;
+
+            @Override
+            public void run() {
+                if (!p.isValid()) {
+                    exploding.remove(id);
+                    cancel();
+                    return;
+                }
+                if (n >= 10) {
+                    exploding.remove(id);
+                    Location l = p.getLocation();
+                    World w = l.getWorld();
+                    if (w != null) {
+                        w.createExplosion(l, (float) mobs.cfg(CustomMobs.KAMIKAZE_PARROT, "explosion-power", 2.5), false, false, p);
+                        cloud(l, 3.0f, 160, Color.fromRGB(0x5C7A29), new PotionEffect(PotionEffectType.POISON, 100, 0));
+                    }
+                    p.remove();
+                    cancel();
+                    return;
+                }
+                p.teleport(t.getLocation().add(0, 2.0, 0));
+                n += 2;
+            }
+        }.runTaskTimer(plugin, 0L, 2L);
     }
 
     // ------------------------------------------------------------------ extra: jaguar de hongos
 
     private void jaguars(World w, List<Player> players) {
+        long now = System.currentTimeMillis();
         for (Ocelot j : w.getEntitiesByClass(Ocelot.class)) {
             if (!mobs.is(j, CustomMobs.FUNGAL_JAGUAR)) continue;
             if (j.getVehicle() != null) continue; // ya esta montado en alguien
-            Player t = nearest(j.getLocation(), players, 20);
+            Player t = nearest(j.getLocation(), players, 22);
             if (t == null) continue;
             j.setTarget(t);
-            j.getPathfinder().moveTo(t, 1.5);
-            long now = System.currentTimeMillis();
-            if (j.getLocation().distanceSquared(t.getLocation()) <= 3.0
-                    && now >= busyUntil.getOrDefault(t.getUniqueId(), 0L)) {
+            double d2 = j.getLocation().distanceSquared(t.getLocation());
+
+            // Contacto: se te sube a la cara
+            if (d2 <= 6.25 && now >= busyUntil.getOrDefault(t.getUniqueId(), 0L)) {
                 pounce(j, t);
+                continue;
+            }
+            // Persigue y salta hacia ti cuando esta cerca
+            j.getPathfinder().moveTo(t, 1.7);
+            if (d2 > 6.25 && d2 < 49 && j.isOnGround() && now >= leapCd.getOrDefault(j.getUniqueId(), 0L)) {
+                leapCd.put(j.getUniqueId(), now + 1200);
+                Vector dir = t.getLocation().add(0, 1.0, 0).toVector().subtract(j.getLocation().toVector());
+                dir.setY(0);
+                if (dir.lengthSquared() > 1.0E-6) {
+                    j.setVelocity(dir.normalize().multiply(0.85).setY(0.45));
+                }
             }
         }
     }
@@ -587,6 +701,34 @@ public class MobListener implements Listener {
         }
     }
 
+    /** Segunda fase: furioso, va a por ti aunque lo mires (movimiento propio, la IA vanilla se queda congelada). */
+    private void rageCreakings(World w, List<Player> ps) {
+        for (Creaking c : w.getEntitiesByClass(Creaking.class)) {
+            if (!mobs.is(c, CustomMobs.JUNGLE_CREAKING)) continue;
+            AttributeInstance mx = c.getAttribute(Attribute.MAX_HEALTH);
+            if (mx == null || c.getHealth() > mx.getValue() / 2.0) continue;
+            Player t = nearest(c.getLocation(), ps, 40);
+            if (t == null) continue;
+            Vector to = t.getLocation().toVector().subtract(c.getLocation().toVector());
+            double dh = Math.hypot(to.getX(), to.getZ());
+            c.setRotation((float) Math.toDegrees(Math.atan2(-to.getX(), to.getZ())), 0f);
+            if (dh > 1.9) {
+                Vector h = new Vector(to.getX(), 0, to.getZ()).normalize();
+                double vy = c.getVelocity().getY();
+                Block ahead = c.getLocation().add(h.clone().multiply(0.9)).getBlock();
+                if (c.isOnGround() && !ahead.isPassable() && ahead.getRelative(BlockFace.UP).isPassable()) vy = 0.45;
+                c.setVelocity(new Vector(h.getX() * 0.3, vy, h.getZ() * 0.3));
+            } else if (Math.abs(to.getY()) < 3.0) {
+                int now = c.getTicksLived();
+                Integer last = creakAtk.get(c.getUniqueId());
+                if (last == null || now - last >= 20) {
+                    creakAtk.put(c.getUniqueId(), now);
+                    t.damage(mobs.cfg(CustomMobs.JUNGLE_CREAKING, "damage", 4.0), c);
+                }
+            }
+        }
+    }
+
     private boolean isLookingAt(Player p, Entity e) {
         Location eye = p.getEyeLocation();
         Vector to = e.getLocation().add(0, e.getHeight() / 2.0, 0).toVector().subtract(eye.toVector());
@@ -621,10 +763,18 @@ public class MobListener implements Listener {
             }
 
             if (now < frogCd.getOrDefault(id, 0L) || tonguing.contains(id)) continue;
-            Player t = nearest(f.getLocation(), players, 12);
+            Player t = nearest(f.getLocation(), players, 14);
             if (t == null) continue;
-            f.getPathfinder().moveTo(t, 1.3);
-            if (f.getLocation().distanceSquared(t.getLocation()) <= 49 && f.hasLineOfSight(t)) tongue(f, t);
+            double d2 = f.getLocation().distanceSquared(t.getLocation());
+            if (d2 <= 49 && f.hasLineOfSight(t)) {
+                tongue(f, t);
+            } else if (f.isOnGround() && now >= leapCd.getOrDefault(id, 0L)) {
+                // La rana usa su propia IA (Brain): se acerca a saltos
+                leapCd.put(id, now + 900);
+                Vector dir = t.getLocation().toVector().subtract(f.getLocation().toVector());
+                dir.setY(0);
+                if (dir.lengthSquared() > 1.0E-6) f.setVelocity(dir.normalize().multiply(0.5).setY(0.45));
+            }
         }
     }
 

@@ -19,6 +19,7 @@ public final class UHCPlugin extends JavaPlugin {
     private CustomMobs mobs;
     private Hallucinations hallucinations;
     private NetherPortals portals;
+    private Loot loot;
 
     @Override
     public void onEnable() {
@@ -46,12 +47,14 @@ public final class UHCPlugin extends JavaPlugin {
         mobs = new CustomMobs(this);
         hallucinations = new Hallucinations(this);
         portals = new NetherPortals(this);
+        loot = new Loot(this);
 
         Bukkit.getPluginManager().registerEvents(new GameListener(this), this);
         Bukkit.getPluginManager().registerEvents(new ItemListener(this), this);
         Bukkit.getPluginManager().registerEvents(new RulesListener(this), this);
         Bukkit.getPluginManager().registerEvents(new MobListener(this, mobs, hallucinations), this);
         Bukkit.getPluginManager().registerEvents(portals, this);
+        Bukkit.getPluginManager().registerEvents(loot, this);
         Bukkit.getPluginManager().registerEvents(settingsGui, this);
 
         UhcCommand executor = new UhcCommand(this);
@@ -69,6 +72,7 @@ public final class UHCPlugin extends JavaPlugin {
     public void onDisable() {
         if (items != null) items.unregisterRecipes();
         if (portals != null) portals.removeAll();
+        if (loot != null) loot.unregisterRecipes();
         if (hallucinations != null) hallucinations.clearAll();
         if (game != null) game.saveState();
         if (scoreboards != null) scoreboards.stop();
@@ -85,6 +89,7 @@ public final class UHCPlugin extends JavaPlugin {
     public CustomMobs getMobs() { return mobs; }
     public Hallucinations getHallucinations() { return hallucinations; }
     public NetherPortals getPortals() { return portals; }
+    public Loot getLoot() { return loot; }
 
     public static Component msg(String text, NamedTextColor color) {
         return Component.text("[UHC] ", NamedTextColor.GOLD).append(Component.text(text, color));

@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.6.0` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.7.0` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -36,6 +36,15 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.7.0 (arreglos de mobs, loot y resource pack)
+- Los mobs ya funcionan **sin necesidad de /start** (probados con /uhcmob; ponte en supervivencia o aventura, en creativo no te atacan).
+- Jaguar: sin la IA de ocelote, te persigue, salta y se te sube encima. Rana: se acerca a saltos. Loro y phantom: vuelo propio hacia ti.
+- El loro y el phantom, al subirte, explotan y dejan una nube de veneno. Creaking: la segunda fase ahora se mueve y ataca aunque lo mires.
+- Portales del Nether a 10-18 bloques y exactamente a tu altura. Blaze y megacreeper hacen más daño; el megacreeper envenena al explotar.
+- Drops nuevos: carne de zombie x16 (zombie alto), pólvora + pluma explosiva (loro), piel de rana, resina de jungla (creaking), vara de wither (blaze), mega poción (megacreeper) y escamas de phantom.
+- Recetas: flecha dirigida, flecha de parálisis, flechas de mega veneno, espada de resina y pechera amortiguada. La resina en la mano quita 2 corazones de vida máxima.
+- Resource pack (`UHCAlcantarillas-ResourcePack.zip`) con modelos de todos los items y texturas del zombie alto y del esqueleto momificado. Configurable en `resource-pack:`.
 
 ## Cambios en 0.6.0 (mobs completos)
 - Día 3: **vindicador de hongos** (dos hachas, muy rápido, ataca el doble de rápido, veneno) y **phantom de jungla** (solo de noche, te agarra, te sube y te suelta).
