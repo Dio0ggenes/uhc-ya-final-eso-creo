@@ -104,23 +104,23 @@ public class Loot implements Listener {
         ItemStack it;
         switch (id) {
             case FEATHER:
-                it = make(Material.FEATHER, id, "Pluma explosiva", NamedTextColor.RED, "pluma_explosiva",
+                it = make(Material.FEATHER, id, "Pluma explosiva", NamedTextColor.RED, "explosive_feather",
                         "Crafteala como una flecha para hacerla", "una flecha dirigida.");
                 break;
             case SKIN:
-                it = make(Material.RABBIT_HIDE, id, "Piel de rana", NamedTextColor.GREEN, "piel_rana",
+                it = make(Material.RABBIT_HIDE, id, "Piel de rana", NamedTextColor.GREEN, "frog_skin",
                         "Combinala con flechas para hacerlas", "venenosas y paralizantes.");
                 break;
             case RESIN:
-                it = make(Material.RESIN_CLUMP, id, "Resina de jungla", NamedTextColor.GOLD, "resina_jungla",
+                it = make(Material.RESIN_CLUMP, id, "Resina de jungla", NamedTextColor.GOLD, "jungle_resin",
                         "Sujetarla te quita 2 corazones.", "Crafteala con una espada de hierro.");
                 break;
             case ROD:
-                it = make(Material.BLAZE_POWDER, id, "Vara de wither", NamedTextColor.DARK_GRAY, "vara_wither",
+                it = make(Material.BLAZE_POWDER, id, "Vara de wither", NamedTextColor.DARK_GRAY, "wither_rod",
                         "Combustible de alquimia de un solo uso.");
                 break;
             case MEGA_POTION:
-                it = make(Material.POTION, id, "Mega poción", NamedTextColor.DARK_GREEN, "mega_pocion",
+                it = make(Material.POTION, id, "Mega poción", NamedTextColor.DARK_GREEN, "mega_potion",
                         "Combinala con 7 flechas (o un arco)", "para hacer flechas de mega veneno.");
                 if (it.getItemMeta() instanceof PotionMeta pm) {
                     pm.setColor(Color.fromRGB(0x3E6B1E));
@@ -128,23 +128,23 @@ public class Loot implements Listener {
                 }
                 break;
             case SCALE:
-                it = make(Material.PHANTOM_MEMBRANE, id, "Escama de phantom de jungla", NamedTextColor.DARK_AQUA, "escama_phantom",
+                it = make(Material.PHANTOM_MEMBRANE, id, "Escama de phantom de jungla", NamedTextColor.DARK_AQUA, "phantom_scale",
                         "Combinala con una pechera para", "amortiguar el daño de caída.");
                 break;
             case HOMING_ARROW:
-                it = make(Material.ARROW, id, "Flecha dirigida", NamedTextColor.RED, "flecha_dirigida",
+                it = make(Material.ARROW, id, "Flecha dirigida", NamedTextColor.RED, "homing_arrow",
                         "Persigue al objetivo más cercano.");
                 break;
             case PARALYSIS_ARROW:
-                it = make(Material.ARROW, id, "Flecha de parálisis", NamedTextColor.GREEN, "flecha_paralisis",
+                it = make(Material.ARROW, id, "Flecha de parálisis", NamedTextColor.GREEN, "paralysis_arrow",
                         "Envenena y paraliza al impactar.");
                 break;
             case MEGA_ARROW:
-                it = make(Material.ARROW, id, "Flecha de mega veneno", NamedTextColor.DARK_GREEN, "flecha_mega",
+                it = make(Material.ARROW, id, "Flecha de mega veneno", NamedTextColor.DARK_GREEN, "mega_arrow",
                         "Veneno V durante 2 segundos.");
                 break;
             case RESIN_SWORD:
-                it = make(Material.IRON_SWORD, id, "Espada de resina", NamedTextColor.GOLD, "espada_resina",
+                it = make(Material.IRON_SWORD, id, "Espada de resina", NamedTextColor.GOLD, "resin_sword",
                         "Cada golpe quita medio corazón", "de vida máxima durante 60 s.");
                 break;
             default:
@@ -250,7 +250,7 @@ public class Loot implements Listener {
                 meta.displayName(tmpl.displayName());
                 meta.lore(tmpl.lore());
                 meta.getPersistentDataContainer().set(lootKey, PersistentDataType.STRING, RESIN_SWORD);
-                Models.apply(plugin, meta, "espada_resina");
+                Models.apply(plugin, meta, "resin_sword");
                 res.setItemMeta(meta);
                 inv.setResult(res);
             } else if (k.getKey().equals("pechera_amortiguada")) {

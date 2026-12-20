@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.7.0` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.8.1` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -36,6 +36,16 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.8.1 (hongos y variantes)
+- Todos los mobs custom llevan hongos por todo el cuerpo (3D) y hay 3 variantes de hongos (rojos, marrones y luminosos), una fija por cada mob.
+- Items dorados rehechos para que se reconozcan mejor: manzana de pepitas, carne podrida dorada (con su hueso) y revividor (corazón dorado).
+
+## Cambios en 0.8.0 (modelos propios para todos los mobs)
+- **Modelos 3D propios** para los 12 mobs custom (y las 4 formas del jinete): el mob real se vuelve invisible y un modelo del resource pack lo sigue y se anima (caminar / aletear). Se desactiva con `resource-pack.use-mob-models: false`.
+- Arreglado: los objetos nuevos (flechas, pluma, piel, resina, vara, mega poción, escamas, espada) no usaban sus texturas por un fallo de nombres.
+- Items antiguos rehechos con estilo vanilla pero de oro (pan, carne, cabeza, manzana).
+- `/uhcmob portal` ahora avisa de las coordenadas, comprueba que el portal se mantiene y vuelve a colocarlo si algo lo borra.
 
 ## Cambios en 0.7.0 (arreglos de mobs, loot y resource pack)
 - Los mobs ya funcionan **sin necesidad de /start** (probados con /uhcmob; ponte en supervivencia o aventura, en creativo no te atacan).

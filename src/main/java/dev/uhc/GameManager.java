@@ -307,6 +307,7 @@ public class GameManager {
         plugin.getFinalManager().reset();
         plugin.getDays().reset();
         plugin.getMobs().removeAll();
+        plugin.getMobModels().removeAll();
         plugin.getPortals().removeAll();
         plugin.getHallucinations().clearAll();
         World world = Bukkit.getWorld(plugin.getSettings().worldName);
@@ -327,6 +328,7 @@ public class GameManager {
         plugin.getFinalManager().reset();
         plugin.getDays().reset();
         plugin.getMobs().removeAll();
+        plugin.getMobModels().removeAll();
         plugin.getPortals().removeAll();
         plugin.getHallucinations().clearAll();
         World world = Bukkit.getWorld(plugin.getSettings().worldName);

@@ -26,6 +26,8 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
@@ -149,6 +151,17 @@ public class CustomMobs {
     // ------------------------------------------------------------------ spawn
 
     public LivingEntity spawn(String id, Location loc) {
+        LivingEntity le = spawnRaw(id, loc);
+        if (le != null && plugin.getMobModels() != null) {
+            plugin.getMobModels().track(le);
+            for (Entity pa : le.getPassengers()) {
+                if (pa instanceof LivingEntity pl) plugin.getMobModels().track(pl);
+            }
+        }
+        return le;
+    }
+
+    private LivingEntity spawnRaw(String id, Location loc) {
         World w = loc.getWorld();
         if (w == null) return null;
         switch (id) {
@@ -229,14 +242,19 @@ public class CustomMobs {
         EntityEquipment eq = b.getEquipment();
         eq.setItemInMainHand(new ItemStack(Material.BOW));
         eq.setItemInMainHandDropChance(0f);
-        // Vendas: casco de cuero claro (tambien le protege del sol)
-        ItemStack helmet = new ItemStack(Material.LEATHER_HELMET);
-        if (helmet.getItemMeta() instanceof LeatherArmorMeta meta) {
-            meta.setColor(Color.fromRGB(0xB5AA86));
-            helmet.setItemMeta(meta);
+        if (plugin.getConfig().getBoolean("resource-pack.use-mob-models", true)) {
+            // El modelo del pack ya lleva las vendas: solo hace falta que el sol no lo queme
+            b.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, PotionEffect.INFINITE_DURATION, 0, false, false));
+        } else {
+            // Vendas: casco de cuero claro (tambien le protege del sol)
+            ItemStack helmet = new ItemStack(Material.LEATHER_HELMET);
+            if (helmet.getItemMeta() instanceof LeatherArmorMeta meta) {
+                meta.setColor(Color.fromRGB(0xB5AA86));
+                helmet.setItemMeta(meta);
+            }
+            eq.setHelmet(helmet);
+            eq.setHelmetDropChance(0f);
         }
-        eq.setHelmet(helmet);
-        eq.setHelmetDropChance(0f);
         attr(b, Attribute.MOVEMENT_SPEED, cfg(MUMMY_SKELETON, "speed", 0.28));
         health(b, cfg(MUMMY_SKELETON, "health", 24.0));
         b.setRemoveWhenFarAway(true);
@@ -260,8 +278,10 @@ public class CustomMobs {
         eq.setItemInMainHandDropChance(0f);
         eq.setItemInOffHand(new ItemStack(Material.IRON_AXE));
         eq.setItemInOffHandDropChance(0f);
-        eq.setHelmet(new ItemStack(Material.RED_MUSHROOM_BLOCK)); // hongos creciendo en la cabeza
-        eq.setHelmetDropChance(0f);
+        if (!plugin.getConfig().getBoolean("resource-pack.use-mob-models", true)) {
+            eq.setHelmet(new ItemStack(Material.RED_MUSHROOM_BLOCK)); // hongos creciendo en la cabeza
+            eq.setHelmetDropChance(0f);
+        }
         attr(v, Attribute.MOVEMENT_SPEED, cfg(FUNGAL_VINDICATOR, "speed", 0.42));
         attr(v, Attribute.ATTACK_DAMAGE, cfg(FUNGAL_VINDICATOR, "damage", 3.0));
         health(v, cfg(FUNGAL_VINDICATOR, "health", 24.0));

@@ -20,6 +20,7 @@ public final class UHCPlugin extends JavaPlugin {
     private Hallucinations hallucinations;
     private NetherPortals portals;
     private Loot loot;
+    private MobModels mobModels;
 
     @Override
     public void onEnable() {
@@ -48,6 +49,7 @@ public final class UHCPlugin extends JavaPlugin {
         hallucinations = new Hallucinations(this);
         portals = new NetherPortals(this);
         loot = new Loot(this);
+        mobModels = new MobModels(this, mobs);
 
         Bukkit.getPluginManager().registerEvents(new GameListener(this), this);
         Bukkit.getPluginManager().registerEvents(new ItemListener(this), this);
@@ -72,6 +74,7 @@ public final class UHCPlugin extends JavaPlugin {
     public void onDisable() {
         if (items != null) items.unregisterRecipes();
         if (portals != null) portals.removeAll();
+        if (mobModels != null) mobModels.removeAll();
         if (loot != null) loot.unregisterRecipes();
         if (hallucinations != null) hallucinations.clearAll();
         if (game != null) game.saveState();
@@ -90,6 +93,7 @@ public final class UHCPlugin extends JavaPlugin {
     public Hallucinations getHallucinations() { return hallucinations; }
     public NetherPortals getPortals() { return portals; }
     public Loot getLoot() { return loot; }
+    public MobModels getMobModels() { return mobModels; }
 
     public static Component msg(String text, NamedTextColor color) {
         return Component.text("[UHC] ", NamedTextColor.GOLD).append(Component.text(text, color));

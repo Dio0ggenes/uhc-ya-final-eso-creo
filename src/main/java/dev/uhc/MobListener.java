@@ -874,6 +874,7 @@ public class MobListener implements Listener {
             zg.setHealth(Math.max(1.0, zg.getHealth() * ratio));
             zg.setRemoveWhenFarAway(true);
         });
+        plugin.getMobModels().track(z);
         w.playSound(l, Sound.ENTITY_ZOGLIN_ANGRY, 1.5f, 0.7f);
         w.spawnParticle(Particle.FLAME, l.clone().add(0, 1.2, 0), 30, 0.6, 0.8, 0.6, 0.03);
         if (riderF != null) {
@@ -913,6 +914,7 @@ public class MobListener implements Listener {
             z.setRemoveWhenFarAway(true);
         });
         w.spawnParticle(Particle.FLAME, l.clone().add(0, 1.5, 0), 20, 0.4, 0.6, 0.4, 0.03);
+        plugin.getMobModels().track(zp);
         mount.removePassenger(pg);
         pg.remove();
         if (mount.isValid()) mount.addPassenger(zp);

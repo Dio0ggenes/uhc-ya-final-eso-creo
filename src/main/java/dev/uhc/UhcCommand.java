@@ -120,7 +120,9 @@ public class UhcCommand implements TabExecutor {
             case "uhcmob" -> {
                 if (!admin(sender)) return true;
                 if (args.length == 1 && args[0].equalsIgnoreCase("clear")) {
-                    sender.sendMessage(UHCPlugin.msg("Mobs custom eliminados: " + plugin.getMobs().removeAll(), NamedTextColor.GREEN));
+                    int removed = plugin.getMobs().removeAll();
+                    plugin.getMobModels().removeAll();
+                    sender.sendMessage(UHCPlugin.msg("Mobs custom eliminados: " + removed, NamedTextColor.GREEN));
                     return true;
                 }
                 if (!(sender instanceof Player p)) {
@@ -128,7 +130,13 @@ public class UhcCommand implements TabExecutor {
                     return true;
                 }
                 if (args.length == 1 && args[0].equalsIgnoreCase("portal")) {
-                    if (!plugin.getPortals().spawnNear(p)) sender.sendMessage(usage("No he encontrado sitio para el portal."));
+                    Location pl = plugin.getPortals().spawnNear(p);
+                    if (pl == null) {
+                        sender.sendMessage(usage("No he podido abrir el portal (mira la consola)."));
+                    } else {
+                        sender.sendMessage(UHCPlugin.msg("Portal abierto en " + pl.getBlockX() + " " + pl.getBlockY() + " " + pl.getBlockZ()
+                                + " (dura 2 minutos).", NamedTextColor.GREEN));
+                    }
                     return true;
                 }
                 if (args.length == 1 && args[0].equalsIgnoreCase("alucinacion")) {

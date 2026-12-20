@@ -129,8 +129,8 @@ public class NetherPortals implements Listener {
 
     // ------------------------------------------------------------------ crear / quitar
 
-    /** Crea un portal a 10-18 bloques del jugador y exactamente a su altura. Devuelve false si no pudo. */
-    public boolean spawnNear(Player target) {
+    /** Crea un portal a 10-18 bloques del jugador y exactamente a su altura. Devuelve su ubicacion o null si no pudo. */
+    public Location spawnNear(Player target) {
         World w = target.getWorld();
         int py = target.getLocation().getBlockY();
         double min = cfg("min-distance", 10);
@@ -140,13 +140,20 @@ public class NetherPortals implements Listener {
             double dist = min + rnd.nextDouble() * (max - min);
             int x = target.getLocation().getBlockX() + (int) (Math.cos(ang) * dist);
             int z = target.getLocation().getBlockZ() + (int) (Math.sin(ang) * dist);
-            if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
-            if (py < w.getMinHeight() + 3 || py + 6 >= w.getMaxHeight()) continue;
-            build(new Portal(w, x, py, z, rnd.nextBoolean()));
+            if (py < w.getMinHeight() + 3 || py + 6 >= w.getMaxHeight()) return null;
+            Portal p = new Portal(w, x, py, z, rnd.nextBoolean());
+            try {
+                build(p);
+            } catch (RuntimeException ex) {
+                plugin.getLogger().warning("No se pudo construir el portal: " + ex);
+                restore(p);
+                portals.remove(p);
+                continue;
+            }
             target.sendMessage(UHCPlugin.msg("Se ha abierto un portal del Nether cerca...", NamedTextColor.DARK_RED));
-            return true;
+            return p.center();
         }
-        return false;
+        return null;
     }
 
     private void save(Portal p, Block b) {
@@ -155,9 +162,6 @@ public class NetherPortals implements Listener {
     }
 
     private void build(Portal p) {
-        BlockData portalData = Material.NETHER_PORTAL.createBlockData();
-        if (portalData instanceof Orientable o) o.setAxis(p.alongX ? Axis.X : Axis.Z);
-        BlockData frame = Material.OBSIDIAN.createBlockData();
         BlockData air = Material.AIR.createBlockData();
         BlockData floor = Material.BLACKSTONE.createBlockData();
 
@@ -188,19 +192,41 @@ public class NetherPortals implements Listener {
                 below.setBlockData(floor, false);
             }
         }
-        // Marco de obsidiana y portal
+        // Guardar lo que habia en el marco y colocarlo
         for (int i = 0; i < 4; i++) {
-            for (int j = 0; j < 5; j++) {
-                Block b = cell(p, i, j, 0);
-                save(p, b);
-                boolean edge = i == 0 || i == 3 || j == 0 || j == 4;
-                b.setBlockData(edge ? frame : portalData, false);
-            }
+            for (int j = 0; j < 5; j++) save(p, cell(p, i, j, 0));
         }
+        placeStructure(p);
         p.expire = clock + (long) cfg("lifetime-ticks", 2400);
         p.nextSpawn = clock + 40;
         portals.add(p);
         p.world.playSound(p.center(), Sound.BLOCK_PORTAL_TRIGGER, 1.0f, 1.0f);
+        // Comprobaciones posteriores: si algo borra el portal, se vuelve a colocar
+        Bukkit.getScheduler().runTaskLater(plugin, () -> verify(p), 2L);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> verify(p), 40L);
+    }
+
+    /** Marco de obsidiana primero y despues el interior del portal. */
+    private void placeStructure(Portal p) {
+        BlockData portalData = Material.NETHER_PORTAL.createBlockData();
+        if (portalData instanceof Orientable o) o.setAxis(p.alongX ? Axis.X : Axis.Z);
+        BlockData frame = Material.OBSIDIAN.createBlockData();
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 5; j++) {
+                boolean edge = i == 0 || i == 3 || j == 0 || j == 4;
+                if (edge) cell(p, i, j, 0).setBlockData(frame, false);
+            }
+        }
+        for (int i = 1; i <= 2; i++) {
+            for (int j = 1; j <= 3; j++) cell(p, i, j, 0).setBlockData(portalData, false);
+        }
+    }
+
+    private void verify(Portal p) {
+        if (!portals.contains(p)) return;
+        if (cell(p, 1, 1, 0).getType() != Material.NETHER_PORTAL || cell(p, 0, 0, 0).getType() != Material.OBSIDIAN) {
+            placeStructure(p);
+        }
     }
 
     /** Bloque del portal: i a lo largo del marco, j en altura, k perpendicular al marco. */

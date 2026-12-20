@@ -198,4 +198,5 @@ resource-pack:
   sha1: ""
   force: true
   use-item-models: true     # false = los items usan el aspecto vanilla (si no hay pack)
+  use-mob-models: true      # false = los mobs usan el aspecto vanilla (sin modelos propios)
 
