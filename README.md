@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.8.1` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.9.0` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -36,6 +36,14 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.9.0 (animaciones)
+- Ciclo de caminar de 8 frames, animación de ataque, aleteo, respiración al estar quieto y balanceo al volar.
+- Modelos rediseñados con rasgos propios: momia alta con vendas, esqueleto con aljaba, vindicador con seta gigante, creeper con flor, loro con bomba atada, piglin con corona, etc.
+- Nueva opción `resource-pack.mob-yaw-offset` para girar los modelos si salen de espaldas.
+
+## Cambios en 0.8.2
+- Los modelos de los mobs ya miran hacia delante (se giraban 180 grados).
 
 ## Cambios en 0.8.1 (hongos y variantes)
 - Todos los mobs custom llevan hongos por todo el cuerpo (3D) y hay 3 variantes de hongos (rojos, marrones y luminosos), una fija por cada mob.

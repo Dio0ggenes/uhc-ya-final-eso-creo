@@ -231,6 +231,7 @@ public class MobListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent e) {
         Entity d = e.getDamager();
+        plugin.getMobModels().attack(d); // animacion de ataque del modelo
 
         // Calavera del esqueleto wither fusionado
         if (d instanceof WitherSkull ws && ws.getShooter() instanceof Blaze bl && mobs.is(bl, CustomMobs.WITHER_BLAZE)) {

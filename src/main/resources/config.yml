@@ -199,4 +199,5 @@ resource-pack:
   force: true
   use-item-models: true     # false = los items usan el aspecto vanilla (si no hay pack)
   use-mob-models: true      # false = los mobs usan el aspecto vanilla (sin modelos propios)
+  mob-yaw-offset: 180       # si los modelos salen de espaldas pon 0; si salen girados de lado prueba 90 o 270
 
