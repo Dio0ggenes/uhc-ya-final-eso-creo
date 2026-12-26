@@ -84,6 +84,7 @@ public class Barrier implements Listener {
 
     public boolean isActive() { return active; }
     public boolean isRunning() { return running; }
+    public boolean inGrace(UUID id) { return grace.containsKey(id); }
     public double size() { return half * 2; }
     public double targetSize() { return targetHalf * 2; }
     public Location center() { return new Location(world(), centerX, world().getSpawnLocation().getY(), centerZ); }

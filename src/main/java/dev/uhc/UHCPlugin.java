@@ -23,6 +23,7 @@ public final class UHCPlugin extends JavaPlugin {
     private MobModels mobModels;
     private Barrier barrier;
     private Spectators spectators;
+    private Gems gems;
 
     @Override
     public void onEnable() {
@@ -37,6 +38,8 @@ public final class UHCPlugin extends JavaPlugin {
         barrier.load();
 
         spectators = new Spectators(this);
+
+        gems = new Gems(this);
 
         temples = new TempleRegistry(this);
         temples.load();
@@ -69,6 +72,8 @@ public final class UHCPlugin extends JavaPlugin {
         barrier.start();
         Bukkit.getPluginManager().registerEvents(spectators, this);
         spectators.start();
+        Bukkit.getPluginManager().registerEvents(gems, this);
+        gems.start();
 
         UhcCommand executor = new UhcCommand(this);
         for (String name : new String[]{"start", "uhcstop", "uhcrestart", "ajustes", "coords", "tc", "dia", "pvp", "templo", "borde", "final", "uhcgive", "uhcmob"}) {
@@ -106,6 +111,7 @@ public final class UHCPlugin extends JavaPlugin {
     public NetherPortals getPortals() { return portals; }
     public Barrier getBarrier() { return barrier; }
     public Spectators getSpectators() { return spectators; }
+    public Gems getGems() { return gems; }
     public Loot getLoot() { return loot; }
     public MobModels getMobModels() { return mobModels; }
 

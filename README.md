@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.12.0` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.13.0` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -36,6 +36,10 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.13.0 (sin compilar ni probar)
+- Marcador "Weekly UHC": gemas restantes, kills, oro gastado, tiempo del server, tiempo jugado y grupo.
+- 5 gemas con poderes (`/uhcgive gema_roja|amarilla|verde|azul|naranja`), lingotes y espada (`/uhcgive espada_gemas`).
 
 ## Cambios en 0.12.0 (sin probar en juego)
 - `/dia stop` pausa (barrera, daño de barrera, PvP y reloj) y `/dia play [n]` continúa.

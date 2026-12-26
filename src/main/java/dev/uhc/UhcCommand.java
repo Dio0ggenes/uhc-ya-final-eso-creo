@@ -110,6 +110,16 @@ public class UhcCommand implements TabExecutor {
                     return true;
                 }
                 String gid = args.length > 0 ? args[0].toLowerCase() : "";
+                for (Gems.Gem gem : Gems.Gem.values()) {
+                    if (gem.id().equals(gid)) {
+                        p.getInventory().addItem(plugin.getGems().create(gem));
+                        return true;
+                    }
+                }
+                if (gid.equals("espada_gemas")) {
+                    p.getInventory().addItem(plugin.getGems().sword());
+                    return true;
+                }
                 boolean isItem = CustomItems.IDS.contains(gid);
                 boolean isLoot = Loot.IDS.contains(gid);
                 if (!isItem && !isLoot) {
@@ -328,6 +338,8 @@ public class UhcCommand implements TabExecutor {
                 if (a.length == 1) {
                     List<String> all = new java.util.ArrayList<>(CustomItems.IDS);
                     all.addAll(Loot.IDS);
+                    for (Gems.Gem gem : Gems.Gem.values()) all.add(gem.id());
+                    all.add("espada_gemas");
                     return all;
                 }
                 break;

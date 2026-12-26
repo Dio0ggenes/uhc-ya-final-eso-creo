@@ -97,6 +97,7 @@ public class GameManager {
         state = State.STARTING;
         setNaturalRegen(false);
         clearGameData();
+        plugin.getGems().reset();
         buildTeams(players, s.teamSize);
         for (Player p : players) {
             UUID id = p.getUniqueId();
@@ -308,6 +309,7 @@ public class GameManager {
         startSeq++;
         plugin.getFinalManager().reset();
         plugin.getBarrier().reset();
+        plugin.getGems().reset();
         plugin.getDays().reset();
         plugin.getMobs().removeAll();
         plugin.getMobModels().removeAll();
@@ -330,6 +332,7 @@ public class GameManager {
         startSeq++;
         plugin.getFinalManager().reset();
         plugin.getBarrier().reset();
+        plugin.getGems().reset();
         plugin.getDays().reset();
         plugin.getMobs().removeAll();
         plugin.getMobModels().removeAll();

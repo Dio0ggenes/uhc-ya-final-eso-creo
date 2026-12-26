@@ -1,16 +1,19 @@
 package dev.uhc;
 
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.World;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Statistic;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.*;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.time.Duration;
+import java.lang.management.ManagementFactory;
 import java.util.*;
 
 /** Marcador lateral (equipo, dia, tiempo, kills) y brujula de companeros en la action bar. */
@@ -65,7 +68,8 @@ public class ScoreboardService {
     private Scoreboard create() {
         Scoreboard sb = Bukkit.getScoreboardManager().getNewScoreboard();
         Objective o = sb.registerNewObjective("uhc", Criteria.DUMMY,
-                Component.text("UHC", NamedTextColor.GOLD, TextDecoration.BOLD));
+                Component.text("Weekly UHC", NamedTextColor.AQUA, TextDecoration.BOLD));
+        o.numberFormat(NumberFormat.blank());
         o.setDisplaySlot(DisplaySlot.SIDEBAR);
         for (int i = 0; i < MAX_LINES; i++) {
             Team t = sb.registerNewTeam("l" + i);
@@ -106,38 +110,68 @@ public class ScoreboardService {
         List<Component> l = new ArrayList<>();
         UUID id = p.getUniqueId();
         GameTeam team = g.getTeamOf(id);
+        var data = p.getPersistentDataContainer();
+
+        // Tiempo jugado en esta partida: estadistica actual menos la que tenia al empezar
+        int total = p.getStatistic(Statistic.PLAY_ONE_MINUTE);
+        Long stamp = data.get(key("game"), PersistentDataType.LONG);
+        if (stamp == null || stamp != g.getStartMillis()) {
+            data.set(key("game"), PersistentDataType.LONG, g.getStartMillis());
+            data.set(key("played_from"), PersistentDataType.INTEGER, total);
+            data.set(key("gold"), PersistentDataType.INTEGER, 0);
+        }
+        long played = (total - data.getOrDefault(key("played_from"), PersistentDataType.INTEGER, total)) / 20L;
+        int nuggets = data.getOrDefault(key("gold"), PersistentDataType.INTEGER, 0);
 
         l.add(Component.empty());
-        l.add(Component.text("Día: ", NamedTextColor.GRAY).append(Component.text(plugin.getDays().getDay() + "/" + DayManager.MAX_DAY, NamedTextColor.WHITE)));
-        if (g.getState() == GameManager.State.ENDED) {
-            l.add(Component.text("PARTIDA FINALIZADA", NamedTextColor.RED, TextDecoration.BOLD));
-        } else if (plugin.getDays().isPaused()) {
-            l.add(Component.text("EN PAUSA", NamedTextColor.YELLOW, TextDecoration.BOLD));
-        } else {
-            Duration d = Duration.ofMillis(Math.max(0, System.currentTimeMillis() - g.getStartMillis()));
-            String time = String.format("%02d:%02d:%02d", d.toHours(), d.toMinutesPart(), d.toSecondsPart());
-            l.add(Component.text("Tiempo: ", NamedTextColor.GRAY).append(Component.text(time, NamedTextColor.WHITE)));
-        }
-        l.add(Component.text("PvP: ", NamedTextColor.GRAY).append(g.isPvpEnabled()
-                ? Component.text("ON", NamedTextColor.RED) : Component.text("OFF", NamedTextColor.GREEN)));
-        World bw = Bukkit.getWorld(plugin.getSettings().worldName);
-        if (bw != null) {
-            l.add(Component.text("Borde: ", NamedTextColor.GRAY).append(Component.text(Math.round(plugin.getBarrier().size()), NamedTextColor.WHITE)));
-        }
+        l.add(row("★", NamedTextColor.LIGHT_PURPLE, "Gemas ", String.valueOf(plugin.getGems().remaining())));
+        l.add(row("⚔", NamedTextColor.RED, "Kills ", String.valueOf(g.getKills(id))));
+        l.add(row("☠", NamedTextColor.GOLD, "Oro gastado ", String.valueOf(nuggets / 9)));
+        l.add(row("⌛", NamedTextColor.AQUA, "Server ", span(ManagementFactory.getRuntimeMXBean().getUptime() / 1000)));
+        l.add(row("⌚", NamedTextColor.YELLOW, "Jugado ", span(played)));
+        l.add(row("⚒", NamedTextColor.BLUE, "Grupo ", team == null ? "-" : blend(g, team)));
         l.add(Component.empty());
-        if (team != null) {
-            l.add(Component.text(team.name(), team.color(), TextDecoration.BOLD));
-            for (UUID m : team.members()) {
-                boolean alive = g.isAlive(m);
-                Component name = Component.text("● ", alive ? NamedTextColor.GREEN : NamedTextColor.RED)
-                        .append(Component.text(g.getName(m), alive ? NamedTextColor.WHITE : NamedTextColor.GRAY));
-                l.add(name);
-            }
+        l.add(Component.text("Día " + plugin.getDays().getDay() + (plugin.getDays().isPaused() ? " (pausa)" : "")
+                + " · Borde " + Math.round(plugin.getBarrier().size()), NamedTextColor.GRAY));
+        l.add(Component.text("Ping " + p.getPing() + " ms", NamedTextColor.GRAY));
+        return l;
+    }
+
+    private Component row(String icon, NamedTextColor color, String label, String value) {
+        return Component.text(icon + " ", color)
+                .append(Component.text(label, NamedTextColor.WHITE))
+                .append(Component.text(value, color));
+    }
+
+    private String span(long secs) {
+        if (secs >= 86400) return secs / 86400 + "d " + secs % 86400 / 3600 + "h";
+        if (secs >= 3600) return secs / 3600 + "h " + secs % 3600 / 60 + "m";
+        return secs / 60 + "m " + secs % 60 + "s";
+    }
+
+    /** Nombre de grupo mezclando los de sus miembros: "Marta" + "Lucas" = "Marcas". */
+    private String blend(GameManager g, GameTeam team) {
+        List<String> names = new ArrayList<>();
+        for (UUID m : team.members()) names.add(g.getName(m));
+        if (names.isEmpty()) return "-";
+        if (names.size() == 1) return names.get(0);
+        if (names.size() == 2) {
+            String a = names.get(0), b = names.get(1);
+            return a.substring(0, (a.length() + 1) / 2) + b.substring(b.length() / 2);
         }
-        l.add(Component.empty());
-        l.add(Component.text("Kills: ", NamedTextColor.GRAY).append(Component.text(g.getKills(id), NamedTextColor.WHITE)));
-        l.add(Component.text("Vivos: ", NamedTextColor.GRAY).append(Component.text(g.getAliveCount(), NamedTextColor.WHITE)));
-        return l.size() > MAX_LINES ? l.subList(0, MAX_LINES) : l;
+        StringBuilder out = new StringBuilder();
+        for (String n : names) out.append(n, 0, Math.min(3, n.length()));
+        return out.toString();
+    }
+
+    private NamespacedKey key(String name) {
+        return new NamespacedKey(plugin, "board_" + name);
+    }
+
+    public void addGold(Player p, int nuggets) {
+        var data = p.getPersistentDataContainer();
+        data.set(key("gold"), PersistentDataType.INTEGER,
+                data.getOrDefault(key("gold"), PersistentDataType.INTEGER, 0) + nuggets);
     }
 
     // ---------------------------------------------------------------- brujula de companeros
