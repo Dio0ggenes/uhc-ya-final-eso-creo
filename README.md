@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.15.0` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.15.1` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -36,6 +36,9 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.15.1
+- Arreglado: `/start`, `/uhcstop` y `/uhcrestart` fallaban por la regla `naturalRegeneration`, que ya no existe en 1.21.11.
 
 ## Cambios en 0.15.0 (sin compilar ni probar)
 - Arreglado: en 0.14.0 los mobs perdieron modelos y bloques en la cabeza.

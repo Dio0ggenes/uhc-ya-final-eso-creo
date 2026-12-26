@@ -367,12 +367,13 @@ public class GameManager {
         p.setExp(0f);
     }
 
-    /** Activa o desactiva la regeneracion natural del mundo (el nombre de la regla cambio en 1.21.11; se prueban ambos). */
+    /** Activa o desactiva la regeneracion natural. Un fallo aqui nunca debe cortar /start ni los reinicios. */
     private void setNaturalRegen(boolean on) {
-        String v = on ? "true" : "false";
-        var console = Bukkit.getConsoleSender();
-        Bukkit.dispatchCommand(console, "gamerule natural_health_regeneration " + v);
-        Bukkit.dispatchCommand(console, "gamerule naturalRegeneration " + v);
+        try {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "gamerule natural_health_regeneration " + on);
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("No se pudo cambiar la regeneracion natural: " + e.getMessage());
+        }
     }
 
     private void resetPlayer(Player p, boolean teleportToSpawn) {
