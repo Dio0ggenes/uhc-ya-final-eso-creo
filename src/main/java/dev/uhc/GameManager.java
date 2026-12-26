@@ -58,6 +58,8 @@ public class GameManager {
     public boolean isPvpEnabled() { return pvpEnabled; }
     public void setPvpEnabled(boolean v) { this.pvpEnabled = v; }
     public long getStartMillis() { return startMillis; }
+    public List<GameTeam> getTeams() { return teams; }
+    public void shiftStart(long millis) { startMillis += millis; }
     public GameTeam getTeamOf(UUID id) { return teamOf.get(id); }
     public int getKills(UUID id) { return kills.getOrDefault(id, 0); }
     public String getName(UUID id) { return names.getOrDefault(id, "?"); }
@@ -104,9 +106,8 @@ public class GameManager {
             names.put(id, p.getName());
         }
 
-        WorldBorder wb = world.getWorldBorder();
-        wb.setCenter(world.getSpawnLocation());
-        wb.setSize(s.borderSize);
+        world.getWorldBorder().reset();
+        plugin.getBarrier().set(world.getSpawnLocation(), s.borderSize);
         world.setDifficulty(Difficulty.HARD);
 
         Bukkit.broadcast(UHCPlugin.msg("Formando equipos y buscando posiciones de spawn...", NamedTextColor.YELLOW));
@@ -279,6 +280,7 @@ public class GameManager {
         if (p == null) return false;
 
         alive.add(target);
+        plugin.getSpectators().remove(p);
         p.setGameMode(GameMode.SURVIVAL);
         setMaxHealth(p, plugin.getSettings().maxHealth);
         p.setHealth(plugin.getSettings().maxHealth / 2.0);
@@ -305,6 +307,7 @@ public class GameManager {
     public void stop(CommandSender sender) {
         startSeq++;
         plugin.getFinalManager().reset();
+        plugin.getBarrier().reset();
         plugin.getDays().reset();
         plugin.getMobs().removeAll();
         plugin.getMobModels().removeAll();
@@ -326,6 +329,7 @@ public class GameManager {
     public void restart(CommandSender sender) {
         startSeq++;
         plugin.getFinalManager().reset();
+        plugin.getBarrier().reset();
         plugin.getDays().reset();
         plugin.getMobs().removeAll();
         plugin.getMobModels().removeAll();
@@ -369,6 +373,7 @@ public class GameManager {
     }
 
     private void resetPlayer(Player p, boolean teleportToSpawn) {
+        plugin.getSpectators().remove(p);
         setMaxHealth(p, -1);
         p.setHealth(20.0);
         p.setFoodLevel(20);
@@ -410,11 +415,11 @@ public class GameManager {
                     if (pending != null) {
                         preparePlayer(p, pending);
                         saveState();
-                    } else if (!alive.contains(id) && p.getGameMode() != GameMode.SPECTATOR) {
-                        p.setGameMode(GameMode.SPECTATOR);
+                    } else if (!alive.contains(id)) {
+                        plugin.getSpectators().apply(p);
                     }
                 } else if (!p.hasPermission("uhc.bypass")) {
-                    p.setGameMode(GameMode.SPECTATOR);
+                    plugin.getSpectators().apply(p);
                     dirty.add(id);
                 }
             }
@@ -449,7 +454,7 @@ public class GameManager {
      * Oculta a los jugadores en la barra de localizacion vanilla (rango de emision 0).
      * Se usa el registro por clave para no romper si el atributo no existe en la version.
      */
-    private void setLocatorBarHidden(Player p, boolean hidden) {
+    void setLocatorBarHidden(Player p, boolean hidden) {
         Attribute attr = Registry.ATTRIBUTE.get(NamespacedKey.minecraft("waypoint_transmit_range"));
         if (attr == null) return;
         AttributeInstance inst = p.getAttribute(attr);

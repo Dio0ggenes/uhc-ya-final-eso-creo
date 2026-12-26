@@ -346,6 +346,7 @@ public class MobListener implements Listener {
             jaguars(w, players);
             creakings(w, players);
             frogs(w, players);
+            creepers(w, players);
             riders(w, players);
             if (running && tickCount % 40 == 0 && w.getName().equals(plugin.getSettings().worldName)) {
                 phantomSpawner(w, players);
@@ -370,7 +371,8 @@ public class MobListener implements Listener {
         List<Player> out = new ArrayList<>();
         for (Player p : w.getPlayers()) {
             GameMode g = p.getGameMode();
-            if ((g == GameMode.SURVIVAL || g == GameMode.ADVENTURE) && !p.isDead()) out.add(p);
+            if ((g == GameMode.SURVIVAL || g == GameMode.ADVENTURE) && !p.isDead()
+                    && !plugin.getSpectators().isGhost(p)) out.add(p);
         }
         return out;
     }
@@ -402,6 +404,20 @@ public class MobListener implements Listener {
     }
 
     // ------------------------------------------------------------------ dia 1: zombie alto
+
+    /** Los creepers custom siempre van a por el jugador mas cercano (la IA vanilla a veces no los ponia en marcha). */
+    private void creepers(World w, List<Player> players) {
+        for (Creeper c : w.getEntitiesByClass(Creeper.class)) {
+            String id = mobs.idOf(c);
+            if (!CustomMobs.JUNGLE_CREEPER.equals(id) && !CustomMobs.MEGA_CREEPER.equals(id)) continue;
+            Player t = nearest(c.getLocation(), players, 20);
+            if (t == null || c.isIgnited()) continue;
+            c.setTarget(t);
+            if (c.getLocation().distanceSquared(t.getLocation()) > 4.0) {
+                c.getPathfinder().moveTo(t, 1.2);
+            }
+        }
+    }
 
     private void tallZombies(World w) {
         int cooldown = (int) mobs.cfg(CustomMobs.TALL_ZOMBIE, "arrow-cooldown-ticks", 60);
@@ -581,7 +597,10 @@ public class MobListener implements Listener {
                 grabAndExplode(p, t);
                 continue;
             }
-            double sp = Math.min(0.6, 0.18 + (28.0 - d) / 28.0 * 0.45); // cuanto mas cerca, mas rapido
+            // Cuanto mas cerca de ti, MAS LENTO va (lejos: speed-far, pegado a ti: speed-near)
+            double far = mobs.cfg(CustomMobs.KAMIKAZE_PARROT, "speed-far", 0.55);
+            double near = mobs.cfg(CustomMobs.KAMIKAZE_PARROT, "speed-near", 0.16);
+            double sp = near + (far - near) * Math.min(1.0, d / 28.0);
             p.setVelocity(to.normalize().multiply(sp));
         }
     }
@@ -906,6 +925,7 @@ public class MobListener implements Listener {
             z.setBaby(false);
             z.getEquipment().setItemInMainHand(new ItemStack(org.bukkit.Material.GOLDEN_SWORD));
             z.getEquipment().setItemInMainHandDropChance(0f);
+            if (!mobs.modelOn(CustomMobs.NETHER_RIDER)) mobs.dress(z, "zpiglin");
             CustomMobs.attr(z, Attribute.SCALE, mobs.cfg(CustomMobs.NETHER_RIDER, "scale", 1.3));
             CustomMobs.attr(z, Attribute.MOVEMENT_SPEED, mobs.cfg(CustomMobs.NETHER_RIDER, "zpiglin-speed", 0.34));
             CustomMobs.attr(z, Attribute.ATTACK_DAMAGE, mobs.cfg(CustomMobs.NETHER_RIDER, "zpiglin-damage", 3.0));

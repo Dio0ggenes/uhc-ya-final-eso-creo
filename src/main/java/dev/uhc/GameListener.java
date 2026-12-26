@@ -1,7 +1,6 @@
 package dev.uhc;
 
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -78,9 +77,10 @@ public class GameListener implements Listener {
         if (st != GameManager.State.RUNNING && st != GameManager.State.ENDED) return;
         if (!g().isInGame(id) || g().isAlive(id)) return;
 
-        Location loc = g().getDeathLocation(id);
+        Player mate = plugin.getSpectators().aliveMate(p);
+        Location loc = mate != null ? mate.getLocation().add(0, 2, 0) : g().getDeathLocation(id);
         if (loc != null) e.setRespawnLocation(loc);
-        Bukkit.getScheduler().runTask(plugin, () -> p.setGameMode(GameMode.SPECTATOR));
+        Bukkit.getScheduler().runTask(plugin, () -> plugin.getSpectators().apply(p));
     }
 
     @EventHandler

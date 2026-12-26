@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Registry;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
@@ -24,7 +25,11 @@ import org.bukkit.entity.Piglin;
 import org.bukkit.entity.Vindicator;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -85,6 +90,66 @@ public class CustomMobs {
     }
 
     // ------------------------------------------------------------------ config
+
+    /** true si este mob usa su modelo propio del resource pack (mob-models.<id> en config.yml). */
+    public boolean modelOn(String id) {
+        return plugin.getConfig().getBoolean("resource-pack.use-mob-models", true)
+                && plugin.getConfig().getBoolean("mob-models." + id, false);
+    }
+
+    private ItemStack trimmed(Material m, String pattern, String material, Color dye) {
+        ItemStack it = new ItemStack(m);
+        if (it.getItemMeta() instanceof ArmorMeta am) {
+            if (dye != null && am instanceof LeatherArmorMeta lm) lm.setColor(dye);
+            TrimMaterial tm = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft(material));
+            TrimPattern tp = Registry.TRIM_PATTERN.get(NamespacedKey.minecraft(pattern));
+            if (tm != null && tp != null) am.setTrim(new ArmorTrim(tm, tp));
+            it.setItemMeta(am);
+        }
+        return it;
+    }
+
+    /** Viste al mob con una armadura con trims (el color del trim depende de su variante). Solo para mobs que muestran armadura. */
+    public void dress(LivingEntity e, String kind) {
+        EntityEquipment eq = e.getEquipment();
+        if (eq == null) return;
+        int v = Math.floorMod(e.getUniqueId().hashCode(), 3);
+        Material[] pc;
+        String pattern, material;
+        Color dye = null;
+        switch (kind) {
+            case "mummy":
+                pc = new Material[]{Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS};
+                pattern = "wild";
+                material = new String[]{"emerald", "copper", "amethyst"}[v];
+                dye = Color.fromRGB(0xB5AA86);
+                break;
+            case "husk":
+                pc = new Material[]{Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS};
+                pattern = "dune"; // el trim del templo del desierto
+                material = new String[]{"gold", "copper", "quartz"}[v];
+                dye = Color.fromRGB(0xD8C89A);
+                break;
+            case "piglin":
+                pc = new Material[]{Material.GOLDEN_HELMET, Material.GOLDEN_CHESTPLATE, Material.GOLDEN_LEGGINGS, Material.GOLDEN_BOOTS};
+                pattern = "snout";
+                material = new String[]{"redstone", "netherite", "diamond"}[v];
+                break;
+            default:
+                pc = new Material[]{Material.CHAINMAIL_HELMET, Material.CHAINMAIL_CHESTPLATE, Material.CHAINMAIL_LEGGINGS, Material.CHAINMAIL_BOOTS};
+                pattern = "rib";
+                material = new String[]{"netherite", "copper", "iron"}[v];
+                break;
+        }
+        eq.setHelmet(trimmed(pc[0], pattern, material, dye));
+        eq.setChestplate(trimmed(pc[1], pattern, material, dye));
+        eq.setLeggings(trimmed(pc[2], pattern, material, dye));
+        eq.setBoots(trimmed(pc[3], pattern, material, dye));
+        eq.setHelmetDropChance(0f);
+        eq.setChestplateDropChance(0f);
+        eq.setLeggingsDropChance(0f);
+        eq.setBootsDropChance(0f);
+    }
 
     public double cfg(String id, String name, double def) {
         return plugin.getConfig().getDouble("mobs." + id + "." + name, def);
@@ -215,6 +280,7 @@ public class CustomMobs {
         tag(h, TALL_ZOMBIE);
         h.setBaby(false);
         h.getEquipment().clear();
+        if (!modelOn(TALL_ZOMBIE)) dress(h, "husk"); // husk alto con armadura de cuero y trims del desierto
         attr(h, Attribute.SCALE, cfg(TALL_ZOMBIE, "scale", 1.5));
         attr(h, Attribute.MOVEMENT_SPEED, cfg(TALL_ZOMBIE, "speed", 0.34));
         attr(h, Attribute.ATTACK_DAMAGE, cfg(TALL_ZOMBIE, "damage", 5.0));
@@ -242,19 +308,9 @@ public class CustomMobs {
         EntityEquipment eq = b.getEquipment();
         eq.setItemInMainHand(new ItemStack(Material.BOW));
         eq.setItemInMainHandDropChance(0f);
-        if (plugin.getConfig().getBoolean("resource-pack.use-mob-models", true)) {
-            // El modelo del pack ya lleva las vendas: solo hace falta que el sol no lo queme
-            b.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, PotionEffect.INFINITE_DURATION, 0, false, false));
-        } else {
-            // Vendas: casco de cuero claro (tambien le protege del sol)
-            ItemStack helmet = new ItemStack(Material.LEATHER_HELMET);
-            if (helmet.getItemMeta() instanceof LeatherArmorMeta meta) {
-                meta.setColor(Color.fromRGB(0xB5AA86));
-                helmet.setItemMeta(meta);
-            }
-            eq.setHelmet(helmet);
-            eq.setHelmetDropChance(0f);
-        }
+        // Que el sol no lo queme
+        b.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, PotionEffect.INFINITE_DURATION, 0, false, false));
+        if (!modelOn(MUMMY_SKELETON)) dress(b, "mummy"); // armadura de cuero vendada con trims de jungla (wild)
         attr(b, Attribute.MOVEMENT_SPEED, cfg(MUMMY_SKELETON, "speed", 0.28));
         health(b, cfg(MUMMY_SKELETON, "health", 24.0));
         b.setRemoveWhenFarAway(true);
@@ -278,10 +334,7 @@ public class CustomMobs {
         eq.setItemInMainHandDropChance(0f);
         eq.setItemInOffHand(new ItemStack(Material.IRON_AXE));
         eq.setItemInOffHandDropChance(0f);
-        if (!plugin.getConfig().getBoolean("resource-pack.use-mob-models", true)) {
-            eq.setHelmet(new ItemStack(Material.RED_MUSHROOM_BLOCK)); // hongos creciendo en la cabeza
-            eq.setHelmetDropChance(0f);
-        }
+        // El bloque de la cabeza (seta gigante) lo pone MobModels
         attr(v, Attribute.MOVEMENT_SPEED, cfg(FUNGAL_VINDICATOR, "speed", 0.42));
         attr(v, Attribute.ATTACK_DAMAGE, cfg(FUNGAL_VINDICATOR, "damage", 3.0));
         health(v, cfg(FUNGAL_VINDICATOR, "health", 24.0));
@@ -352,6 +405,7 @@ public class CustomMobs {
             pg.setBaby(false);
             pg.getEquipment().setItemInMainHand(new ItemStack(Material.GOLDEN_SWORD));
             pg.getEquipment().setItemInMainHandDropChance(0f);
+            if (!modelOn(NETHER_RIDER)) dress(pg, "piglin");
             attr(pg, Attribute.SCALE, cfg(NETHER_RIDER, "scale", 1.3));
             attr(pg, Attribute.MOVEMENT_SPEED, cfg(NETHER_RIDER, "piglin-speed", 0.35));
             health(pg, cfg(NETHER_RIDER, "piglin-health", 32.0));

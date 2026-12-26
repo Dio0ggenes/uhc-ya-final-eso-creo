@@ -6,7 +6,7 @@ UHC por equipos para Paper 1.21.11 · Java 21 · Gradle
 1. Sube **el contenido de este ZIP a la raíz** del repositorio (`build.gradle.kts`, `src/`, `.github/`…).
 2. Cada `push` lanza el workflow **Build plugin** (pestaña *Actions*).
 3. Descarga el jar en *Artifacts → UHCAlcantarillas* y cópialo a `plugins/`.
-4. Para una release: crea un tag `v0.9.0` y el jar se adjunta solo.
+4. Para una release: crea un tag `v0.12.0` y el jar se adjunta solo.
 
 En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia solo en `build.gradle.kts`.
 
@@ -18,10 +18,10 @@ En local: `gradle build` (el jar queda en `build/libs/`). La versión se cambia 
 | `/uhcrestart` (`/reiniciar`) | Reinicio completo para pruebas: vuelve al lobby y vacía inventario, cofre de ender y XP |
 | `/ajustes` | Menú de ajustes (solo en el lobby) |
 | `/coords` · `/tc <msg>` | Coordenadas / chat de equipo |
-| `/dia <1-5>` | Cambia el día (PvP, anuncios, mobs) |
+| `/dia <0-5>` · `/dia stop` · `/dia play [n]` | Cambia el día (PvP, anuncios, mobs) |
 | `/pvp <on\|off>` | PvP a mano |
 | `/templo <set\|remove\|tp\|list> [1-5] [x y z]` | Registro de los 5 templos |
-| `/borde <tamaño\|stop\|info>` | Cierra el borde calculando el tiempo a velocidad de andar |
+| `/borde <tamaño\|play\|stop\|info>` | Controla la barrera |
 | `/final <iniciar\|jefe\|cancelar\|estado>` | Secuencia final |
 | `/uhcgive <item> [cantidad]` | Items custom para pruebas |
 
@@ -36,6 +36,28 @@ Hecho: equipos, spawn aleatorio, borde, días con PvP, templos, final (con jefe 
 reglas (sin maza/lanza, Nether cerrado, escudos nerfeados), marcador y brújula de compañeros.
 
 Pendiente: jefe real del final, mobs custom por día, gemas y alcantarillas.
+
+## Cambios en 0.12.0 (sin probar en juego)
+- `/dia stop` pausa (barrera, daño de barrera, PvP y reloj) y `/dia play [n]` continúa.
+- `/ajustes` nuevo, por categorías.
+- Muertos: modo espectador propio (vuelo, invisible, sin interacción) con cabezas de los equipos en la barra.
+
+## Cambios en 0.11.0 (sin probar en juego)
+- Barrera propia, cuadrada y atravesable (cristal rojo sin colisión), en lugar del borde vanilla.
+- `/start` deja la partida en el **día 0** (PvP off, barrera quieta en 20.000). `/dia 1` la pone en marcha.
+- Cada `/dia` la cierra durante 60 min: 16.000, 12.000, 8.000, 4.000 y 2.000 bloques de lado.
+- Fuera: 1 corazón tras 30, 30, 10, 10, 5, 5, 3, 3, 2, 2 s y después cada segundo.
+- Quien se conecta y ha quedado fuera tiene 120 s sin daño (tampoco puede atacar) y se le lleva dentro.
+- `/borde play|stop|info|<tamaño>`; ajustes nuevos en `/ajustes`.
+
+## Cambios en 0.10.1
+- Zombi alto sin modelo propio: ahora es un husk alto (3 bloques) con armadura de cuero y trims "dune". Se puede volver al modelo con `mob-models.tall_zombie: true`.
+
+## Cambios en 0.10.0 (menos modelos, más mobs normales)
+- Solo conservan modelo propio: zombi alto, creeper de jungla, megacreeper y blaze wither (sin setas). Se controla con `mob-models:` en config.yml.
+- El resto son mobs normales: bloque en la cabeza (phantom, loro con TNT, jaguar, vindicador, creaking, rana, hoglin y zoglin) o armadura con trims (esqueleto momificado y piglins del jinete).
+- Loro: ahora va MÁS LENTO cuanto más cerca está de ti (`speed-far` / `speed-near`).
+- Creepers de jungla y mega: siempre persiguen al jugador más cercano.
 
 ## Cambios en 0.9.0 (animaciones)
 - Ciclo de caminar de 8 frames, animación de ataque, aleteo, respiración al estar quieto y balanceo al volar.

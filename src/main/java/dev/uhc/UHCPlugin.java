@@ -21,6 +21,8 @@ public final class UHCPlugin extends JavaPlugin {
     private NetherPortals portals;
     private Loot loot;
     private MobModels mobModels;
+    private Barrier barrier;
+    private Spectators spectators;
 
     @Override
     public void onEnable() {
@@ -30,6 +32,11 @@ public final class UHCPlugin extends JavaPlugin {
 
         game = new GameManager(this);
         game.loadState();
+
+        barrier = new Barrier(this);
+        barrier.load();
+
+        spectators = new Spectators(this);
 
         temples = new TempleRegistry(this);
         temples.load();
@@ -58,6 +65,10 @@ public final class UHCPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(portals, this);
         Bukkit.getPluginManager().registerEvents(loot, this);
         Bukkit.getPluginManager().registerEvents(settingsGui, this);
+        Bukkit.getPluginManager().registerEvents(barrier, this);
+        barrier.start();
+        Bukkit.getPluginManager().registerEvents(spectators, this);
+        spectators.start();
 
         UhcCommand executor = new UhcCommand(this);
         for (String name : new String[]{"start", "uhcstop", "uhcrestart", "ajustes", "coords", "tc", "dia", "pvp", "templo", "borde", "final", "uhcgive", "uhcmob"}) {
@@ -77,6 +88,7 @@ public final class UHCPlugin extends JavaPlugin {
         if (mobModels != null) mobModels.removeAll();
         if (loot != null) loot.unregisterRecipes();
         if (hallucinations != null) hallucinations.clearAll();
+        if (barrier != null) { barrier.save(); barrier.clearVisuals(); }
         if (game != null) game.saveState();
         if (scoreboards != null) scoreboards.stop();
     }
@@ -92,6 +104,8 @@ public final class UHCPlugin extends JavaPlugin {
     public CustomMobs getMobs() { return mobs; }
     public Hallucinations getHallucinations() { return hallucinations; }
     public NetherPortals getPortals() { return portals; }
+    public Barrier getBarrier() { return barrier; }
+    public Spectators getSpectators() { return spectators; }
     public Loot getLoot() { return loot; }
     public MobModels getMobModels() { return mobModels; }
 

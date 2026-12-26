@@ -111,6 +111,8 @@ public class ScoreboardService {
         l.add(Component.text("Día: ", NamedTextColor.GRAY).append(Component.text(plugin.getDays().getDay() + "/" + DayManager.MAX_DAY, NamedTextColor.WHITE)));
         if (g.getState() == GameManager.State.ENDED) {
             l.add(Component.text("PARTIDA FINALIZADA", NamedTextColor.RED, TextDecoration.BOLD));
+        } else if (plugin.getDays().isPaused()) {
+            l.add(Component.text("EN PAUSA", NamedTextColor.YELLOW, TextDecoration.BOLD));
         } else {
             Duration d = Duration.ofMillis(Math.max(0, System.currentTimeMillis() - g.getStartMillis()));
             String time = String.format("%02d:%02d:%02d", d.toHours(), d.toMinutesPart(), d.toSecondsPart());
@@ -120,7 +122,7 @@ public class ScoreboardService {
                 ? Component.text("ON", NamedTextColor.RED) : Component.text("OFF", NamedTextColor.GREEN)));
         World bw = Bukkit.getWorld(plugin.getSettings().worldName);
         if (bw != null) {
-            l.add(Component.text("Borde: ", NamedTextColor.GRAY).append(Component.text(Math.round(bw.getWorldBorder().getSize()), NamedTextColor.WHITE)));
+            l.add(Component.text("Borde: ", NamedTextColor.GRAY).append(Component.text(Math.round(plugin.getBarrier().size()), NamedTextColor.WHITE)));
         }
         l.add(Component.empty());
         if (team != null) {

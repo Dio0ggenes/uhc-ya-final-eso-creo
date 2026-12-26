@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.uhc"
-version = "0.9.0"
+version = "0.12.0"
 
 repositories {
     mavenCentral()

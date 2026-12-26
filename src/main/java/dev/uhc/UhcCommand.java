@@ -5,7 +5,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.WorldBorder;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -75,12 +74,23 @@ public class UhcCommand implements TabExecutor {
                     sender.sendMessage(UHCPlugin.msg("Día actual: " + plugin.getDays().getDay() + "/" + DayManager.MAX_DAY, NamedTextColor.YELLOW));
                     return true;
                 }
-                Integer n = parseInt(args[0]);
-                if (n == null) {
-                    sender.sendMessage(usage("/dia <1-5>"));
+                DayManager days = plugin.getDays();
+                if (args[0].equalsIgnoreCase("stop")) {
+                    days.pause(sender);
                     return true;
                 }
-                plugin.getDays().setDay(sender, n);
+                boolean play = args[0].equalsIgnoreCase("play");
+                if (play && args.length == 1) {
+                    days.resume(sender);
+                    return true;
+                }
+                Integer n = parseInt(args[play ? 1 : 0]);
+                if (n == null) {
+                    sender.sendMessage(usage("/dia <0-5> | stop | play [0-5]"));
+                    return true;
+                }
+                if (play && n == days.getDay() && days.isPaused()) days.resume(sender);
+                else days.setDay(sender, n);
             }
             case "pvp" -> {
                 if (!admin(sender)) return true;
@@ -255,34 +265,40 @@ public class UhcCommand implements TabExecutor {
     // ------------------------------------------------------------------ /borde
 
     private void borde(CommandSender s, String[] a) {
-        World w = Bukkit.getWorld(plugin.getSettings().worldName);
-        if (w == null) w = Bukkit.getWorlds().get(0);
-        WorldBorder wb = w.getWorldBorder();
-
+        Barrier b = plugin.getBarrier();
+        if (!b.isActive()) {
+            s.sendMessage(UHCPlugin.msg("La barrera aparece al hacer /start.", NamedTextColor.YELLOW));
+            return;
+        }
         if (a.length == 0 || a[0].equalsIgnoreCase("info")) {
-            s.sendMessage(UHCPlugin.msg("Borde: " + Math.round(wb.getSize()) + " bloques, centro "
-                    + Math.round(wb.getCenter().getX()) + ", " + Math.round(wb.getCenter().getZ()), NamedTextColor.YELLOW));
+            s.sendMessage(UHCPlugin.msg("Barrera: " + Math.round(b.size()) + " bloques de lado, objetivo "
+                    + Math.round(b.targetSize()) + " (" + (b.isRunning() ? "en movimiento" : "parada") + ").", NamedTextColor.YELLOW));
             return;
         }
         if (a[0].equalsIgnoreCase("stop")) {
-            wb.setSize(wb.getSize());
-            s.sendMessage(UHCPlugin.msg("Borde detenido en " + Math.round(wb.getSize()) + ".", NamedTextColor.YELLOW));
+            b.stopMoving();
+            s.sendMessage(UHCPlugin.msg("Barrera parada en " + Math.round(b.size()) + ".", NamedTextColor.YELLOW));
+            return;
+        }
+        if (a[0].equalsIgnoreCase("play")) {
+            s.sendMessage(UHCPlugin.msg(b.play() ? "La barrera sigue avanzando."
+                    : "No hay nada pendiente: usa /dia o /borde <tamaño>.", NamedTextColor.YELLOW));
             return;
         }
         double target;
         try {
             target = Double.parseDouble(a[0]);
         } catch (NumberFormatException e) {
-            s.sendMessage(usage("/borde <tamaño> | stop | info"));
+            s.sendMessage(usage("/borde <tamaño> | play | stop | info"));
             return;
         }
         if (target < 50) {
             s.sendMessage(UHCPlugin.msg("El tamaño mínimo es 50.", NamedTextColor.RED));
             return;
         }
-        long secs = plugin.getFinalManager().shrinkTo(w, target);
-        String msg = "El borde pasa a " + Math.round(target) + " bloques. Tardará " + FinalManager.fmt(secs) + ".";
-        Bukkit.broadcast(UHCPlugin.msg(msg, NamedTextColor.RED));
+        long secs = plugin.getFinalManager().shrinkTo(target);
+        Bukkit.broadcast(UHCPlugin.msg("La barrera pasa a " + Math.round(target) + " bloques. Tardará "
+                + FinalManager.fmt(secs) + ".", NamedTextColor.RED));
     }
 
     // ------------------------------------------------------------------ utilidades
@@ -325,7 +341,8 @@ public class UhcCommand implements TabExecutor {
                 }
                 break;
             case "dia":
-                if (a.length == 1) return List.of("1", "2", "3", "4", "5");
+                if (a.length == 1) return List.of("play", "stop", "0", "1", "2", "3", "4", "5");
+                if (a.length == 2 && a[0].equalsIgnoreCase("play")) return List.of("1", "2", "3", "4", "5");
                 break;
             case "pvp":
                 if (a.length == 1) return List.of("on", "off");
@@ -335,7 +352,7 @@ public class UhcCommand implements TabExecutor {
                 if (a.length == 2 && !a[0].equalsIgnoreCase("list")) return List.of("1", "2", "3", "4", "5");
                 break;
             case "borde":
-                if (a.length == 1) return List.of("stop", "info", "10000", "5000", "2000", "1000", "500");
+                if (a.length == 1) return List.of("play", "stop", "info", "10000", "5000", "2000", "1000", "500");
                 break;
             case "final":
                 if (a.length == 1) return List.of("iniciar", "jefe", "cancelar", "estado");

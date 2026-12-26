@@ -44,10 +44,24 @@ public class MobModels {
         }
     }
 
+    /** Bloque que se muestra sobre la cabeza de un mob que conserva su aspecto vanilla. */
+    private static class Hat {
+        final Material block;
+        final float scale, y, fwd;
+
+        Hat(Material block, float scale, float y, float fwd) {
+            this.block = block;
+            this.scale = scale;
+            this.y = y;
+            this.fwd = fwd;
+        }
+    }
+
     private static class Track {
         final LivingEntity mob;
         final ItemDisplay display;
         final Model model;
+        Hat hat;
         final int variant;
         double lx, lz;
         int frame = 0;
@@ -91,7 +105,7 @@ public class MobModels {
 
     private Model modelFor(LivingEntity e) {
         String id = mobs.idOf(e);
-        if (id == null) return null;
+        if (id == null || !mobs.modelOn(id)) return null;
         switch (id) {
             case CustomMobs.TALL_ZOMBIE: return new Model("tall_zombie", 1.35f, false, true);
             case CustomMobs.JUNGLE_CREEPER: return new Model("jungle_creeper", 0.75f, false, false);
@@ -114,6 +128,52 @@ public class MobModels {
             }
             default: return null;
         }
+    }
+
+    /** Bloque de cabeza para los mobs sin modelo propio que no pueden llevar casco visible. */
+    private Hat hatFor(LivingEntity e) {
+        String id = mobs.idOf(e);
+        if (id == null) return null;
+        switch (id) {
+            case CustomMobs.JUNGLE_PHANTOM: return new Hat(Material.MOSS_BLOCK, 0.4f, 0.55f, 0.35f);
+            case CustomMobs.KAMIKAZE_PARROT: return new Hat(Material.TNT, 0.3f, 0.85f, 0f);
+            case CustomMobs.FUNGAL_JAGUAR: return new Hat(Material.BROWN_MUSHROOM_BLOCK, 0.32f, 0.78f, 0.25f);
+            case CustomMobs.FUNGAL_VINDICATOR: return new Hat(Material.RED_MUSHROOM_BLOCK, 0.6f, 2.15f, 0f);
+            case CustomMobs.JUNGLE_CREAKING: return new Hat(Material.CREAKING_HEART, 0.7f, 3.0f, 0f);
+            case CustomMobs.POISON_FROG: return new Hat(Material.SLIME_BLOCK, 0.3f, 0.5f, 0f);
+            case CustomMobs.NETHER_RIDER: {
+                String role = mobs.roleOf(e);
+                if ("hoglin".equals(role)) return new Hat(Material.NETHER_WART_BLOCK, 0.55f, 1.55f, 0.85f);
+                if ("zoglin".equals(role)) return new Hat(Material.WARPED_WART_BLOCK, 0.55f, 1.55f, 0.85f);
+                return null;
+            }
+            default: return null;
+        }
+    }
+
+    private Location hatLocation(LivingEntity le, Hat h) {
+        Location l = le.getLocation();
+        double yaw = Math.toRadians(l.getYaw());
+        Location out = l.clone().add(-Math.sin(yaw) * h.fwd, h.y, Math.cos(yaw) * h.fwd);
+        out.setPitch(0f);
+        return out;
+    }
+
+    private void trackHat(LivingEntity le, Hat h) {
+        ItemDisplay d = le.getWorld().spawn(hatLocation(le, h), ItemDisplay.class, dd -> {
+            dd.setItemStack(new ItemStack(h.block));
+            dd.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            dd.setBillboard(Display.Billboard.FIXED);
+            dd.setTransformation(new Transformation(new Vector3f(0f, 0f, 0f), new AxisAngle4f(),
+                    new Vector3f(h.scale, h.scale, h.scale), new AxisAngle4f()));
+            dd.setTeleportDuration(2);
+            dd.setPersistent(false);
+            dd.setViewRange(1.0f);
+            dd.getPersistentDataContainer().set(mobs.key, PersistentDataType.STRING, DISPLAY_TAG);
+        });
+        Track t = new Track(le, d, null, 0);
+        t.hat = h;
+        tracks.put(le.getUniqueId(), t);
     }
 
     /** Variante de hongos (0 rojos, 1 marrones, 2 luminosos), fija para cada mob. */
@@ -142,7 +202,11 @@ public class MobModels {
     public void track(LivingEntity le) {
         if (!enabled() || le == null || !le.isValid() || tracks.containsKey(le.getUniqueId())) return;
         Model m = modelFor(le);
-        if (m == null) return;
+        if (m == null) {
+            Hat h = hatFor(le);
+            if (h != null) trackHat(le, h);
+            return;
+        }
         final int variant = variantOf(le);
         World w = le.getWorld();
         Location l = le.getLocation();
@@ -166,7 +230,7 @@ public class MobModels {
     /** Lanza la animacion de ataque del modelo (si la tiene). */
     public void attack(Entity e) {
         Track t = tracks.get(e.getUniqueId());
-        if (t != null && t.model.attack) t.attackUntil = tick + 8;
+        if (t != null && t.model != null && t.model.attack) t.attackUntil = tick + 8;
     }
 
     /** Elimina todos los modelos. */
@@ -196,6 +260,10 @@ public class MobModels {
             if (!t.mob.isValid() || !t.display.isValid()) {
                 if (t.display.isValid()) t.display.remove();
                 it.remove();
+                continue;
+            }
+            if (t.hat != null) {
+                t.display.teleport(hatLocation(t.mob, t.hat));
                 continue;
             }
             Location l = t.mob.getLocation();

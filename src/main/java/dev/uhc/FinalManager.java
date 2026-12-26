@@ -8,7 +8,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.WorldBorder;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -65,13 +64,9 @@ public class FinalManager {
 
     // ------------------------------------------------------------------ borde
 
-    /** Cierra (o abre) el borde hasta el tamano indicado; la duracion sale de la velocidad de andar. */
-    public long shrinkTo(World w, double target) {
-        WorldBorder wb = w.getWorldBorder();
-        double dist = Math.abs(wb.getSize() - target) / 2.0;
-        long secs = Math.max(1L, Math.round(dist / plugin.getSettings().borderSpeed));
-        wb.setSize(target, secs);
-        return secs;
+    /** Mueve la barrera hasta el tamano indicado a la velocidad de ajustes. */
+    public long shrinkTo(double target) {
+        return plugin.getBarrier().moveTo(target, plugin.getSettings().borderSpeed);
     }
 
     // ------------------------------------------------------------------ secuencia final
@@ -104,9 +99,7 @@ public class FinalManager {
         g.setPvpEnabled(false);
 
         Location c = center(w);
-        WorldBorder wb = w.getWorldBorder();
-        wb.setCenter(c.getX(), c.getZ());
-        wb.setSize(s.finalRadius * 2.0 + 400);
+        plugin.getBarrier().set(c, s.finalRadius * 2.0 + 400);
 
         Bukkit.broadcast(UHCPlugin.msg("¡FINAL! Teletransportando a los supervivientes...", NamedTextColor.GOLD));
         saveState();
@@ -125,7 +118,7 @@ public class FinalManager {
     private void beginShrink() {
         if (phase != Phase.TELEPORTING) return;
         Settings s = plugin.getSettings();
-        long secs = shrinkTo(world(), s.finalBossSize);
+        long secs = shrinkTo(s.finalBossSize);
         phase = Phase.SHRINKING;
         warned = false;
 
@@ -151,7 +144,7 @@ public class FinalManager {
             return;
         }
         Settings s = plugin.getSettings();
-        double size = world().getWorldBorder().getSize();
+        double size = plugin.getBarrier().size();
 
         if (!warned && size <= s.finalWarnSize) {
             warned = true;
@@ -235,8 +228,7 @@ public class FinalManager {
         }
         stopTasks();
         phase = Phase.NONE;
-        WorldBorder wb = world().getWorldBorder();
-        wb.setSize(wb.getSize()); // detiene el cierre en el tamano actual
+        plugin.getBarrier().stopMoving();
         plugin.getDays().applyPvp();
         saveState();
         sender.sendMessage(UHCPlugin.msg("Final cancelado. El borde se queda como está.", NamedTextColor.YELLOW));
@@ -266,10 +258,10 @@ public class FinalManager {
             if (!plugin.getGame().isAlive(id)) return;
             World w = world();
             if (!p.getWorld().equals(w)) return;
-            WorldBorder wb = w.getWorldBorder();
-            if (wb.isInside(p.getLocation())) return;
-            double maxR = Math.max(10, Math.min(plugin.getSettings().finalRadius, wb.getSize() / 2.0 - 20));
-            spawnFinder.find(w, wb.getCenter(), 0, maxR, 0, 1, locs -> p.teleportAsync(locs.get(0)));
+            Barrier b = plugin.getBarrier();
+            if (b.isInside(p.getLocation())) return;
+            double maxR = Math.max(10, Math.min(plugin.getSettings().finalRadius, b.size() / 2.0 - 20));
+            spawnFinder.find(w, b.center(), 0, maxR, 0, 1, locs -> p.teleportAsync(locs.get(0)));
         }, 20L);
     }
 

@@ -438,7 +438,8 @@ public class Loot implements Listener {
             if (en.equals(shooter)) continue;
             boolean ok = false;
             if (le instanceof Player pl) {
-                ok = pl.getGameMode() == org.bukkit.GameMode.SURVIVAL || pl.getGameMode() == org.bukkit.GameMode.ADVENTURE;
+                ok = (pl.getGameMode() == org.bukkit.GameMode.SURVIVAL || pl.getGameMode() == org.bukkit.GameMode.ADVENTURE)
+                        && !plugin.getSpectators().isGhost(pl);
             } else if (le instanceof Mob) {
                 ok = true;
             }

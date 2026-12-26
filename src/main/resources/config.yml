@@ -18,6 +18,7 @@ spawn-together: false
 min-players: 2
 # PvP por dia (lo aplica /dia)
 pvp-by-day:
+  0: false
   1: true
   2: true
   3: true
@@ -123,6 +124,8 @@ mobs:
     health: 6
     flying-speed: 0.6
     explosion-power: 2.5
+    speed-far: 0.55           # velocidad lejos de ti
+    speed-near: 0.16          # velocidad pegado a ti (cuanto mas cerca, mas lento)
   # ---- Extras (spawn natural)
   fungal_jaguar:      # Se te sube encima ~3 s (sin moverte), 1 corazon de dano, veneno 3 s y muere
     min-day: 2
@@ -192,6 +195,22 @@ loot:
   mega-poison-ticks: 40
   mega-poison-amplifier: 4  # veneno V
 
+# Mobs con modelo propio del resource pack (true). El resto mantiene su aspecto vanilla y lleva un bloque en la cabeza
+# o armadura con trims. Cambia cualquiera a true/false para probarlo.
+mob-models:
+  tall_zombie: false
+  jungle_creeper: true
+  mega_creeper: true
+  wither_blaze: true
+  poison_frog: false
+  fungal_jaguar: false
+  fungal_vindicator: false
+  jungle_creaking: false
+  jungle_phantom: false
+  kamikaze_parrot: false
+  mummy_skeleton: false
+  nether_rider: false
+
 # Resource pack (UHCAlcantarillas-ResourcePack.zip): sube el zip a un enlace directo y pon aqui la URL y su SHA-1
 resource-pack:
   url: ""
@@ -201,3 +220,21 @@ resource-pack:
   use-mob-models: true      # false = los mobs usan el aspecto vanilla (sin modelos propios)
   mob-yaw-offset: 180       # si los modelos salen de espaldas pon 0; si salen girados de lado prueba 90 o 270
 
+
+# Barrera propia (atravesable). border-size es su lado inicial.
+barrier:
+  # Minutos que tarda en cerrarse cada dia
+  minutes-per-day: 60
+  # Segundos sin dano para quien se conecta y ha quedado fuera
+  grace-seconds: 120
+  # Cuantos bloques hacia dentro se le teletransporta
+  rescue-depth: 100
+  # 0 lento, 1 normal (30,30,10,10,5,5,3,3,2,2,1), 2 rapido
+  damage-pace: 1
+  # Lado de la barrera al terminar cada dia
+  size-by-day:
+    1: 16000
+    2: 12000
+    3: 8000
+    4: 4000
+    5: 2000

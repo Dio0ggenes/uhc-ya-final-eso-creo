@@ -34,7 +34,7 @@ commands:
     usage: /uhcmob <mob|portal|alucinacion|clear> [cantidad]
   dia:
     description: Cambia el día de la partida
-    usage: /dia <1-5>
+    usage: /dia <0-5|stop|play [n]>
   pvp:
     description: Activa o desactiva el PvP a mano
     usage: /pvp <on|off>
@@ -42,8 +42,8 @@ commands:
     description: Registra las coordenadas de los templos
     usage: /templo <set|remove|tp|list> [1-5] [x y z]
   borde:
-    description: Cierra el borde calculando el tiempo a velocidad de andar
-    usage: /borde <tamaño|stop|info>
+    description: Controla la barrera
+    usage: /borde <tamaño|play|stop|info>
   final:
     description: Secuencia final de la partida
     usage: /final <iniciar|jefe|cancelar|estado>

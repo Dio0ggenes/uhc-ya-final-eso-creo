@@ -28,6 +28,8 @@ public class DayManager {
 
     private final UHCPlugin plugin;
     private int day = 0;
+    private long pausedAt = 0;   // 0 = en marcha
+    private boolean barrierWasRunning = false;
     private final Map<UUID, Integer> seen = new HashMap<>();
 
     public DayManager(UHCPlugin plugin) {
@@ -35,30 +37,63 @@ public class DayManager {
     }
 
     public int getDay() { return day; }
+    public boolean isPaused() { return pausedAt > 0; }
+
+    public void pause(CommandSender sender) {
+        if (plugin.getGame().getState() != GameManager.State.RUNNING || plugin.getFinalManager().isActive()) {
+            sender.sendMessage(UHCPlugin.msg("Solo se puede pausar con la partida en curso y antes del final.", NamedTextColor.RED));
+            return;
+        }
+        if (isPaused()) {
+            sender.sendMessage(UHCPlugin.msg("Ya está en pausa.", NamedTextColor.YELLOW));
+            return;
+        }
+        pausedAt = System.currentTimeMillis();
+        barrierWasRunning = plugin.getBarrier().isRunning();
+        plugin.getBarrier().stopMoving();
+        applyPvp();
+        plugin.getGame().saveState();
+        save();
+        Bukkit.broadcast(UHCPlugin.msg("Día " + day + " en PAUSA: barrera parada, sin daño de barrera y sin PvP.", NamedTextColor.YELLOW));
+    }
+
+    public void resume(CommandSender sender) {
+        if (!isPaused()) {
+            sender.sendMessage(UHCPlugin.msg("No está en pausa.", NamedTextColor.YELLOW));
+            return;
+        }
+        plugin.getGame().shiftStart(System.currentTimeMillis() - pausedAt);
+        pausedAt = 0;
+        if (barrierWasRunning) plugin.getBarrier().play();
+        applyPvp();
+        plugin.getGame().saveState();
+        save();
+        Bukkit.broadcast(UHCPlugin.msg("Sigue el día " + day + ".", NamedTextColor.GREEN));
+    }
 
     /** 0 = mobs base, 1 = dia 3 (+2 mobs, mas duros), 2 = dia 5 (+2 mobs, aun mas duros). */
     public int getMobTier() { return day >= 5 ? 2 : day >= 3 ? 1 : 0; }
 
     public boolean pvpForDay(int d) {
-        return plugin.getConfig().getBoolean("pvp-by-day." + d, true);
+        return plugin.getConfig().getBoolean("pvp-by-day." + d, d > 0);
     }
 
     public void applyPvp() {
         if (plugin.getFinalManager().isActive()) return;
-        if (day < 1) return;
-        plugin.getGame().setPvpEnabled(pvpForDay(day));
+        plugin.getGame().setPvpEnabled(!isPaused() && pvpForDay(day));
     }
 
     public void onGameStart() {
-        day = 1;
+        day = 0;
+        pausedAt = 0;
         seen.clear();
-        for (Player p : Bukkit.getOnlinePlayers()) seen.put(p.getUniqueId(), 1);
         applyPvp();
         save();
     }
 
     public void reset() {
         day = 0;
+        pausedAt = 0;
         seen.clear();
         save();
     }
@@ -68,8 +103,8 @@ public class DayManager {
             sender.sendMessage(UHCPlugin.msg("Solo se puede cambiar el día con la partida en curso.", NamedTextColor.RED));
             return;
         }
-        if (newDay < 1 || newDay > MAX_DAY) {
-            sender.sendMessage(UHCPlugin.msg("El día debe estar entre 1 y " + MAX_DAY + ".", NamedTextColor.RED));
+        if (newDay < 0 || newDay > MAX_DAY) {
+            sender.sendMessage(UHCPlugin.msg("El día debe estar entre 0 y " + MAX_DAY + ".", NamedTextColor.RED));
             return;
         }
         int old = day;
@@ -78,11 +113,13 @@ public class DayManager {
             return;
         }
 
+        if (isPaused()) resume(sender);
         day = newDay;
         if (newDay < old) {
             seen.replaceAll((k, v) -> Math.min(v, newDay));
         }
         applyPvp();
+        plugin.getBarrier().onDay(newDay);
 
         // Aviso al admin si falta registrar el templo cuyas coordenadas se publican hoy
         for (int d = old + 1; d <= newDay; d++) {
@@ -160,6 +197,8 @@ public class DayManager {
         if (f.exists()) {
             YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
             day = y.getInt("day", 0);
+            pausedAt = y.getLong("paused-at", 0);
+            barrierWasRunning = y.getBoolean("barrier-was-running");
             ConfigurationSection s = y.getConfigurationSection("seen");
             if (s != null) {
                 for (String k : s.getKeys(false)) {
@@ -169,6 +208,7 @@ public class DayManager {
         }
         if (plugin.getGame().getState() != GameManager.State.RUNNING) {
             day = 0;
+            pausedAt = 0;
             seen.clear();
         }
     }
@@ -176,6 +216,8 @@ public class DayManager {
     public void save() {
         YamlConfiguration y = new YamlConfiguration();
         y.set("day", day);
+        y.set("paused-at", pausedAt);
+        y.set("barrier-was-running", barrierWasRunning);
         for (var e : seen.entrySet()) y.set("seen." + e.getKey(), e.getValue());
         try {
             plugin.getDataFolder().mkdirs();
