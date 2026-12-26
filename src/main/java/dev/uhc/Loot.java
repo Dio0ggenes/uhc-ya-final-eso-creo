@@ -164,7 +164,7 @@ public class Loot implements Listener {
         }
         meta.lore(l);
         meta.getPersistentDataContainer().set(lootKey, PersistentDataType.STRING, id);
-        Models.apply(plugin, meta, model);
+        Models.apply(meta, model);
         it.setItemMeta(meta);
         return it;
     }
@@ -250,7 +250,7 @@ public class Loot implements Listener {
                 meta.displayName(tmpl.displayName());
                 meta.lore(tmpl.lore());
                 meta.getPersistentDataContainer().set(lootKey, PersistentDataType.STRING, RESIN_SWORD);
-                Models.apply(plugin, meta, "resin_sword");
+                Models.apply(meta, "resin_sword");
                 res.setItemMeta(meta);
                 inv.setResult(res);
             } else if (k.getKey().equals("pechera_amortiguada")) {

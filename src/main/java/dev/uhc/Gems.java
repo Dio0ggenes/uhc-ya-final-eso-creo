@@ -125,7 +125,6 @@ public class Gems implements Listener {
                 .decoration(TextDecoration.ITALIC, false)).toList());
         m.setItemModel(NamespacedKey.minecraft(model));
         m.setMaxStackSize(1);
-        m.setEnchantmentGlintOverride(true);
         it.setItemMeta(m);
         return it;
     }
@@ -135,6 +134,7 @@ public class Gems implements Listener {
                 List.of(g.help, "Clic derecho · recarga " + g.cooldown + " s"));
         ItemMeta m = it.getItemMeta();
         m.getPersistentDataContainer().set(gemKey, PersistentDataType.STRING, g.name());
+        Models.apply(m, g.id());
         it.setItemMeta(m);
         return it;
     }
@@ -144,6 +144,7 @@ public class Gems implements Listener {
                 List.of(a.title + " + " + b.title));
         ItemMeta m = it.getItemMeta();
         m.getPersistentDataContainer().set(ingotKey, PersistentDataType.STRING, a.name() + "," + b.name());
+        Models.apply(m, "lingote_gemas");
         it.setItemMeta(m);
         return it;
     }
@@ -160,6 +161,7 @@ public class Gems implements Listener {
         m.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(speedKey, -2.4,
                 AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
         m.setUnbreakable(true);
+        Models.apply(m, "espada_gemas");
         m.getPersistentDataContainer().set(swordKey, PersistentDataType.BYTE, (byte) 1);
         it.setItemMeta(m);
         return it;

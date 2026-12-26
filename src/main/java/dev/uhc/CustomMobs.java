@@ -93,7 +93,7 @@ public class CustomMobs {
 
     /** true si este mob usa su modelo propio del resource pack (mob-models.<id> en config.yml). */
     public boolean modelOn(String id) {
-        return plugin.getConfig().getBoolean("resource-pack.use-mob-models", true)
+        return Models.mobModels(plugin)
                 && plugin.getConfig().getBoolean("mob-models." + id, false);
     }
 

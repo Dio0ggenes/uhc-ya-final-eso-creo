@@ -93,7 +93,7 @@ public class MobModels {
     }
 
     public boolean enabled() {
-        return plugin.getConfig().getBoolean("resource-pack.use-mob-models", true);
+        return Models.mobModels(plugin);
     }
 
     /** Giro (en grados) que se suma a la orientacion del mob. Si los modelos salen de espaldas, prueba 0 o 180. */

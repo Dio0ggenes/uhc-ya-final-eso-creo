@@ -84,7 +84,7 @@ public class CustomItems {
         }
         meta.lore(l);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
-        Models.apply(plugin, meta, modelOf(id));
+        Models.apply(meta, modelOf(id));
         it.setItemMeta(meta);
         return it;
     }

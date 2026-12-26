@@ -1,16 +1,30 @@
 package dev.uhc;
 
-import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 
-/** Aplica los modelos de item del resource pack (assets/uhc/items/*.json) si estan activados. */
+import java.util.List;
+
+/**
+ * Marca los objetos con custom_model_data. Sin resource pack se ven como el objeto vanilla;
+ * con el pack, assets/minecraft/items/<material>.json elige la textura propia.
+ */
 public final class Models {
 
     private Models() { }
 
-    public static void apply(UHCPlugin plugin, ItemMeta meta, String model) {
+    public static void apply(ItemMeta meta, String model) {
         if (model == null) return;
-        if (!plugin.getConfig().getBoolean("resource-pack.use-item-models", true)) return;
-        meta.setItemModel(new NamespacedKey("uhc", model));
+        CustomModelDataComponent data = meta.getCustomModelDataComponent();
+        data.setStrings(List.of("uhc:" + model));
+        meta.setCustomModelDataComponent(data);
+    }
+
+    /** Los modelos 3D de mobs solo valen si todos tienen el pack. */
+    public static boolean mobModels(UHCPlugin plugin) {
+        var c = plugin.getConfig();
+        boolean sent = c.getBoolean("resource-pack.force", true) && !c.getString("resource-pack.url", "").isBlank();
+        return c.getBoolean("resource-pack.use-mob-models", true)
+                && (sent || c.getBoolean("resource-pack.everyone-has-it", false));
     }
 }
