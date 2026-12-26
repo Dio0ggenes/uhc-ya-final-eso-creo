@@ -20,11 +20,8 @@ public final class Models {
         meta.setCustomModelDataComponent(data);
     }
 
-    /** Los modelos 3D de mobs solo valen si todos tienen el pack. */
+    /** Modelos 3D de mobs: activados salvo que se apague en config.yml (el pack lo manda el servidor). */
     public static boolean mobModels(UHCPlugin plugin) {
-        var c = plugin.getConfig();
-        boolean sent = c.getBoolean("resource-pack.force", true) && !c.getString("resource-pack.url", "").isBlank();
-        return c.getBoolean("resource-pack.use-mob-models", true)
-                && (sent || c.getBoolean("resource-pack.everyone-has-it", false));
+        return plugin.getConfig().getBoolean("resource-pack.use-mob-models", true);
     }
 }

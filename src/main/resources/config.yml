@@ -216,7 +216,6 @@ resource-pack:
   url: ""
   sha1: ""
   force: true
-  everyone-has-it: false    # true si todos instalan el pack a mano (activa los modelos 3D de mobs)
   use-mob-models: true      # false = los mobs usan el aspecto vanilla (sin modelos propios)
   mob-yaw-offset: 180       # si los modelos salen de espaldas pon 0; si salen girados de lado prueba 90 o 270
 

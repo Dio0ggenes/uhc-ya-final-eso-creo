@@ -39,8 +39,8 @@ import java.util.*;
 public class Gems implements Listener {
 
     public enum Gem {
-        ROJA("Gema roja", NamedTextColor.RED, "red_dye", 90, "Daña 4 corazones a quien mires"),
-        AMARILLA("Gema amarilla", NamedTextColor.YELLOW, "yellow_dye", 90, "Nube blanca, invisibilidad y velocidad"),
+        ROJA("Gema roja", NamedTextColor.RED, "red_dye", 90, "Daña 6 corazones a quien mires (15 a mobs)"),
+        AMARILLA("Gema amarilla", NamedTextColor.YELLOW, "yellow_dye", 90, "Destello cegador e invisibilidad total 20 s"),
         VERDE("Gema verde", NamedTextColor.GREEN, "lime_dye", 180, "Cura 4 corazones a ti o a tu compañero"),
         AZUL("Gema azul", NamedTextColor.BLUE, "blue_dye", 120, "Delfines que disparan balas de shulker"),
         NARANJA("Gema naranja", NamedTextColor.GOLD, "orange_dye", 180, "Mini Nether de radio 10 durante 15 s");
@@ -62,7 +62,7 @@ public class Gems implements Listener {
         public String id() { return "gema_" + name().toLowerCase(); }
     }
 
-    private static final double HEAL = 8.0, RED_DAMAGE = 8.0, ZONE = 10.0;
+    private static final double HEAL = 8.0, RED_DAMAGE = 12.0, RED_DAMAGE_MOB = 30.0, ZONE = 10.0;
 
     private static class Nether {
         UUID owner;
@@ -77,7 +77,7 @@ public class Gems implements Listener {
     }
 
     private final UHCPlugin plugin;
-    private final NamespacedKey gemKey, ingotKey, swordKey, damageKey, speedKey;
+    private final NamespacedKey gemKey, bulletKey, ingotKey, swordKey, damageKey, speedKey;
     private final Map<String, Long> cooldowns = new HashMap<>();   // jugador:poder -> ms
     private final Set<String> destroyed = new HashSet<>();
     private final List<Nether> zones = new ArrayList<>();
@@ -88,6 +88,7 @@ public class Gems implements Listener {
     public Gems(UHCPlugin plugin) {
         this.plugin = plugin;
         gemKey = new NamespacedKey(plugin, "gem");
+        bulletKey = new NamespacedKey(plugin, "gem_bullet");
         ingotKey = new NamespacedKey(plugin, "gem_ingot");
         swordKey = new NamespacedKey(plugin, "gem_sword");
         damageKey = new NamespacedKey(plugin, "gem_sword_damage");
@@ -98,6 +99,7 @@ public class Gems implements Listener {
         registerRecipes();
         load();
         Bukkit.getScheduler().runTaskTimer(plugin, this::tickZones, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::drawRings, 20L, 5L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::tickFlight, 20L, 10L);
     }
 
@@ -186,15 +188,18 @@ public class Gems implements Listener {
     private void registerRecipes() {
         NamespacedKey a = new NamespacedKey(plugin, "lingote_gemas");
         NamespacedKey b = new NamespacedKey(plugin, "espada_gemas");
-        Bukkit.removeRecipe(a);
-        Bukkit.removeRecipe(b);
+        NamespacedKey c = new NamespacedKey(plugin, "espada_gemas_directa");
+        for (NamespacedKey k : List.of(a, b, c)) Bukkit.removeRecipe(k);
+        // Sin forma: da igual como se coloquen en la mesa
         ShapelessRecipe ingot = new ShapelessRecipe(a, new ItemStack(Material.ECHO_SHARD));
         ingot.addIngredient(2, Material.ECHO_SHARD);
         Bukkit.addRecipe(ingot);
-        ShapedRecipe sword = new ShapedRecipe(b, new ItemStack(Material.NETHERITE_SWORD));
-        sword.shape("E", "E", "E");
-        sword.setIngredient('E', Material.ECHO_SHARD);
+        ShapelessRecipe sword = new ShapelessRecipe(b, new ItemStack(Material.NETHERITE_SWORD));
+        sword.addIngredient(3, Material.ECHO_SHARD);
         Bukkit.addRecipe(sword);
+        ShapelessRecipe direct = new ShapelessRecipe(c, new ItemStack(Material.NETHERITE_SWORD));
+        direct.addIngredient(5, Material.ECHO_SHARD);
+        Bukkit.addRecipe(direct);
     }
 
     /** Resultado segun lo que haya en la mesa; null si no es una combinacion valida. */
@@ -219,6 +224,11 @@ public class Gems implements Listener {
             }
             return ingots == 2 && all.size() == 5 ? sword() : null;
         }
+        if (in.size() == 5) {
+            Set<Gem> all = new HashSet<>();
+            for (ItemStack it : in) if (gemOf(it) != null) all.add(gemOf(it));
+            return all.size() == 5 ? sword() : null;
+        }
         return null;
     }
 
@@ -229,7 +239,7 @@ public class Gems implements Listener {
         for (ItemStack it : matrix) if (gemOf(it) != null || data(it, ingotKey) != null) ours = true;
         String key = e.getRecipe() instanceof Keyed k ? k.getKey().getKey() : "";
         if (ours) e.getInventory().setResult(result(matrix));
-        else if (key.equals("lingote_gemas") || key.equals("espada_gemas")) e.getInventory().setResult(null);
+        else if (key.equals("lingote_gemas") || key.startsWith("espada_gemas")) e.getInventory().setResult(null);
     }
 
     /** Oro gastado en crafteos, para el marcador. */
@@ -322,11 +332,12 @@ public class Gems implements Listener {
             return false;
         }
         // Vida directa: ignora armadura y encantamientos. El golpe final va por damage() para que cuente la kill.
-        double left = t.getHealth() + t.getAbsorptionAmount() - RED_DAMAGE;
+        double damage = t instanceof Player ? RED_DAMAGE : RED_DAMAGE_MOB;
+        double left = t.getHealth() + t.getAbsorptionAmount() - damage;
         if (left > 0) {
-            double absorbed = Math.min(t.getAbsorptionAmount(), RED_DAMAGE);
+            double absorbed = Math.min(t.getAbsorptionAmount(), damage);
             t.setAbsorptionAmount(t.getAbsorptionAmount() - absorbed);
-            t.setHealth(Math.max(0.5, t.getHealth() - (RED_DAMAGE - absorbed)));
+            t.setHealth(Math.max(0.5, t.getHealth() - (damage - absorbed)));
             t.playHurtAnimation(0f);
         } else {
             t.damage(1000, DamageSource.builder(DamageType.MAGIC).withCausingEntity(p).withDirectEntity(p).build());
@@ -344,10 +355,38 @@ public class Gems implements Listener {
     }
 
     private boolean yellow(Player p) {
-        p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 1, 0), 200, 1.5, 1, 1.5, 0.05);
-        p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 200, 0));
-        p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 200, 1));
+        p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 1, 0), 500, 3, 1.5, 3, 0.08);
+        p.getWorld().spawnParticle(Particle.FLASH, p.getLocation().add(0, 1, 0), 3, 0.5, 0.5, 0.5, 0, Color.WHITE);
+        p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 400, 0));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 400, 3));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 400, 1));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 400, 0));
+        for (Entity en : p.getNearbyEntities(10, 6, 10)) {
+            if (en instanceof LivingEntity le && enemy(p, en)) {
+                le.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 100, 0));
+            }
+        }
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 1.2f);
+
+        // Mientras dura, los demas tampoco ven la armadura ni lo que lleva en las manos
+        new org.bukkit.scheduler.BukkitRunnable() {
+            int t = 0;
+
+            @Override
+            public void run() {
+                boolean end = t >= 400 || !p.isOnline() || p.isDead();
+                Map<EquipmentSlot, ItemStack> look = new HashMap<>();
+                for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                        EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND}) {
+                    look.put(slot, end ? p.getInventory().getItem(slot) : new ItemStack(Material.AIR));
+                }
+                for (Player o : p.getWorld().getPlayers()) {
+                    if (!o.equals(p)) o.sendEquipmentChange(p, look);
+                }
+                if (end) cancel();
+                t += 5;
+            }
+        }.runTaskTimer(plugin, 0L, 5L);
         return true;
     }
 
@@ -434,6 +473,7 @@ public class Gems implements Listener {
                     LivingEntity chosen = target;
                     d.getWorld().spawn(l.clone().add(0, 0.8, 0), ShulkerBullet.class, b -> {
                         b.setShooter(p);
+                        b.getPersistentDataContainer().set(bulletKey, PersistentDataType.STRING, p.getUniqueId().toString());
                         b.setTarget(chosen);
                     });
                     d.getWorld().playSound(l, Sound.ENTITY_SHULKER_SHOOT, 1f, 1.2f);
@@ -442,6 +482,19 @@ public class Gems implements Listener {
             }
         }.runTaskTimer(plugin, 0L, 2L);
         return true;
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onBulletHit(ProjectileHitEvent e) {
+        String owner = e.getEntity().getPersistentDataContainer().get(bulletKey, PersistentDataType.STRING);
+        Entity hit = e.getHitEntity();
+        if (owner == null || hit == null) return;
+        boolean friendly = hit.getUniqueId().toString().equals(owner) || summons.contains(hit);
+        if (hit instanceof Player o) {
+            GameTeam t = plugin.getGame().getTeamOf(UUID.fromString(owner));
+            friendly |= t != null && t == plugin.getGame().getTeamOf(o.getUniqueId());
+        }
+        if (friendly) e.setCancelled(true);
     }
 
     // ------------------------------------------------------------------ mini nether
@@ -505,15 +558,26 @@ public class Gems implements Listener {
                 it.remove();
                 continue;
             }
-            for (int i = 0; i < 60; i++) {
-                double a = i * Math.PI * 2 / 60;
-                z.center.getWorld().spawnParticle(Particle.FLAME, z.center.clone().add(Math.cos(a) * ZONE, 0.3, Math.sin(a) * ZONE), 2, 0.1, 0.4, 0.1, 0);
-            }
             z.center.getWorld().spawnParticle(Particle.CRIMSON_SPORE, z.center.clone().add(0, 2, 0), 200, 5, 2, 5, 0);
             Player owner = Bukkit.getPlayer(z.owner);
             if (owner == null) continue;
-            for (Player o : z.center.getWorld().getPlayers()) {
-                if (inside(z, o) && enemy(owner, o)) o.setExhaustion(o.getExhaustion() + 2f);
+            for (LivingEntity o : z.center.getWorld().getLivingEntities()) {
+                if (!inside(z, o) || !enemy(owner, o)) continue;
+                o.setFireTicks(Math.max(o.getFireTicks(), 40));
+                if (o instanceof Player victim) victim.setExhaustion(victim.getExhaustion() + 2f);
+            }
+        }
+    }
+
+    /** Anillo de fuego que marca el radio. */
+    private void drawRings() {
+        for (Nether z : zones) {
+            for (int i = 0; i < 90; i++) {
+                double a = i * Math.PI * 2 / 90;
+                for (double h = 0.3; h < 2.5; h += 1.0) {
+                    z.center.getWorld().spawnParticle(Particle.FLAME,
+                            z.center.clone().add(Math.cos(a) * ZONE, h, Math.sin(a) * ZONE), 1, 0, 0.1, 0, 0);
+                }
             }
         }
     }
@@ -522,7 +586,6 @@ public class Gems implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onZoneDamage(EntityDamageEvent e) {
         for (Nether z : zones) {
-            if (!inside(z, e.getEntity())) continue;
             Player owner = Bukkit.getPlayer(z.owner);
             if (owner == null) continue;
             if (e instanceof EntityDamageByEntityEvent by) {
@@ -532,7 +595,7 @@ public class Gems implements Listener {
             }
             switch (e.getCause()) {
                 case FIRE, FIRE_TICK, LAVA, HOT_FLOOR, CAMPFIRE -> {
-                    if (enemy(owner, e.getEntity())) e.setDamage(e.getDamage() * 2);
+                    if (inside(z, e.getEntity()) && enemy(owner, e.getEntity())) e.setDamage(e.getDamage() * 2);
                 }
                 default -> { }
             }
@@ -546,7 +609,11 @@ public class Gems implements Listener {
         spend(p, "vuelo", 60);
         flying.put(p.getUniqueId(), System.currentTimeMillis() + 10_000);
         p.setAllowFlight(true);
-        p.setFlying(true);
+        // Primero un salto: en el suelo el cliente apaga el vuelo al instante
+        p.setVelocity(p.getVelocity().setY(0.9));
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline() && flying.containsKey(p.getUniqueId())) p.setFlying(true);
+        }, 8L);
         p.playSound(p.getLocation(), Sound.ITEM_ELYTRA_FLYING, 0.6f, 1.4f);
     }
 

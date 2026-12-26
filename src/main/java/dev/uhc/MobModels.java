@@ -200,7 +200,7 @@ public class MobModels {
 
     /** Pone el modelo a un mob custom (si no lo tiene ya). */
     public void track(LivingEntity le) {
-        if (!enabled() || le == null || !le.isValid() || tracks.containsKey(le.getUniqueId())) return;
+        if (le == null || !le.isValid() || tracks.containsKey(le.getUniqueId())) return;
         Model m = modelFor(le);
         if (m == null) {
             Hat h = hatFor(le);
